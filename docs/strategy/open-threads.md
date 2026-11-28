@@ -82,7 +82,6 @@ Moved out of the open table 2026-08-09, after an audit found four CLOSED rows st
 sitting in it. That made the register read worse than reality AND buried the two
 threads whose triggers had genuinely fired (T1, T7) among rows that were already done:
 
-- **T68** — **Bulk's Oracle bench column: the 100k execute** — CLOSED 2026-11-28, on the proof the row named: `GOLDPATH_BENCH_PROVIDER=oracle scripts/bench-bulk.sh card` ran green twice on the pinned `gvenzl/oracle-free:23.26.3-slim-faststart` image at `main@672a63a`, after the #605 fix landed (PR 609). `ops/bulk-benchmarks.md`'s Oracle table now carries the 100k execute beside PostgreSQL's, from the same machine and the same commit: 66.8–76.1 s against 31.7–32.5 s.
 - **T1** — **The console driven against CorPay (the real sample)** — CLOSED 2026-11-16, on the
   proof the row named: the link to the `corpay-console-smoke` job's first green night. That is
   nightly run 154 on 2026-11-10 ([job](https://github.com/qorpe/goldpath/actions/runs/42789231201/job/129738098092)), the first nightly after #540 merged. It brought
@@ -93,6 +92,7 @@ threads whose triggers had genuinely fired (T1, T7) among rows that were already
   shape. The job has been green on every nightly since (runs 154–160). Those nightly RUNS end
   cancelled or failed for another job — the Messaging mutation timeout, #562 — not for this one.
   What it found stays open in its own rows: T62 (#539), T63 and T64.
+- **T68** — **Bulk's Oracle bench column: the 100k execute** — CLOSED 2026-11-28, on the proof the row named: `GOLDPATH_BENCH_PROVIDER=oracle scripts/bench-bulk.sh card` ran green twice on the pinned `gvenzl/oracle-free:23.26.3-slim-faststart` image at `main@672a63a`, after the #605 fix landed (PR 609). `ops/bulk-benchmarks.md`'s Oracle table now carries the 100k execute beside PostgreSQL's, from the same machine and the same commit: 66.8–76.1 s against 31.7–32.5 s.
 - **T30** — **The golden-manifest matrix does not run at PR time** — CLOSED 2026-10-20, on
   the owner's go the same day (PR #273). A pull request that touches what a generated app is
   built from runs eleven of the twenty-three shapes before merge, chosen by coverage
