@@ -505,7 +505,7 @@ Proofs: the signed path settles and a signed repeat is 200; seven unauthentic va
 each have a red-then-green test; the recipe is pinned by a vector; the integration suite
 signs every callback on real infrastructure and refuses unsigned, forged and stale ones.
 
-## Revision R3 — scheduled start, ceilings as data, an acknowledgement ceiling, a policy version, auto-suspend (ACCEPTED 2026-10-21 — owner decision in chat, the seven questions Q1–Q7 answered as recommended; the merge of PR #313 records it. Implementation: the eleven slices below; R3-S1, the schema, landed 2026-10-23 (#314); R3-S2, the scheduled start and `Ready` in the engine, pacer and admin service (#289); R3-S3, the start on a real broker and in the console (#315); R3-S7, the options reload (#317); R3-S4, the policy version on the throttle, campaign half (#298); R3-S5, `MaxAwaitingAck` with its count, re-count, pacer rule, throttle field and gauge (#293); the other five not yet)
+## Revision R3 — scheduled start, ceilings as data, an acknowledgement ceiling, a policy version, auto-suspend (ACCEPTED 2026-10-21 — owner decision in chat, the seven questions Q1–Q7 answered as recommended; the merge of PR #313 records it. Implementation: the eleven slices below; R3-S1, the schema, landed 2026-10-23 (#314); R3-S2, the scheduled start and `Ready` in the engine, pacer and admin service (#289); R3-S3, the start on a real broker and in the console (#315); R3-S7, the options reload (#317); R3-S4, the policy version on the throttle, campaign half (#298); R3-S5, `MaxAwaitingAck` with its count, re-count, pacer rule, throttle field and gauge (#293); R3-S6, `MaxAwaitingAck` on a real broker and in the console (#316); R3-S8 and R3-S9, the target-system ceilings and their verbs (#290, #318); R3-S10, auto-suspend in the engine, pacer and admin service (#299); R3-S11, S-OPS-03 on a real broker and the suspended view in the console (#319). **R3.1–R3.6 IMPLEMENTED 2026-11-28**: all eleven slices have landed. The revision's own IMPLEMENTED line waits for amendment R3.7, slices R3-S12/R3-S13 (#291))
 
 **Finding.** A coverage analysis on 2026-10-20 compared R2 with a device-fleet adopter's
 bulk-operations design (controlled actions against tens of millions of devices, several target
@@ -895,7 +895,7 @@ throttles with no version both apply and the version moves by two; a pacer slice
 resume leave the version where it was. Console smoke (with R4's route slice): a stale form is
 refused, re-reads, and the operator's retry succeeds.
 
-### R3.6 — auto-suspend on a failure ratio, and the `Suspended` state ([#299](https://github.com/qorpe/goldpath/issues/299), S-OPS-03)
+### R3.6 — auto-suspend on a failure ratio, and the `Suspended` state ([#299](https://github.com/qorpe/goldpath/issues/299), S-OPS-03) — IMPLEMENTED 2026-11-28 (R3-S10 #299; R3-S11 #319: S-OPS-03 in `CampaignSOps03Tests`, the governor's suspended view, runbook item 16, the `GoldpathCampaignSuspended` alert)
 
 **Policy.** `SuspendOnFailureRatio` (`double?` in (0, 1]; null = off, the default),
 `SuspendWindow` (outcomes; default 1,000) and `SuspendMinSample` (default 100, the owner's

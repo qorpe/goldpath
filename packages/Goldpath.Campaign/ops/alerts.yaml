@@ -104,6 +104,26 @@ groups:
             A provider limiting the rate is a throttle (runbook item 3); a poisoned target is a repair.
           runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#5-failed-items--poisoned-targets
 
+      # A campaign the pacer suspended (R3.6): its failure ratio crossed the policy's threshold, so it
+      # releases and claims nothing until an operator resumes or aborts it. There is no automatic
+      # resume, so every suspension is a decision waiting for somebody. The counter is per type and
+      # appears with its first suspension, so the second half counts a series that did not exist an
+      # hour ago by its value, as the repair-queue rule below does, for the same reason. It resolves an
+      # hour after the last suspension, whether or not the campaign was resumed.
+      - alert: GoldpathCampaignSuspended
+        expr: |
+          sum by (job, type) (increase(goldpath_campaign_suspended_total[1h])) > 0
+          or
+          sum by (job, type) (goldpath_campaign_suspended_total unless last_over_time(goldpath_campaign_suspended_total[1h] offset 1h)) > 0
+        labels:
+          severity: major
+        annotations:
+          summary: "{{ $labels.type }}: a campaign was suspended by its failure ratio in the last hour"
+          description: >-
+            The target system is failing what the campaign sends. Read suspendedReason on the
+            campaign's detail, check the target system, lower the rate if it needs it, then resume or abort.
+          runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#16-a-campaign-suspended-by-its-failure-ratio-r36
+
       # An item that failed terminally is what the repair queue holds (runbook item 5): any new one
       # in the last hour is a decision waiting for an operator. The alert resolves an hour after the
       # last one, whether or not it was replayed — the queue itself is on the jobs dashboard.

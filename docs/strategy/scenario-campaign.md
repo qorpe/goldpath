@@ -211,6 +211,30 @@ S-OPS-02 — A mid-flight operator mistake is refused in the server's words, not
             back into an unhandled `TimeZoneNotFoundException`, the spec fails on "reschedule
             answered nothing the browser could read (a 5xx without CORS headers)".
 
+S-OPS-03 — A failing target system stops the campaign before the operator does
+  modules:  campaign, messaging, console
+  given:    a running campaign with auto-suspend set (ratio 0.3, window 100, minimum sample 40),
+            on a real broker, against a target system that answers well
+  when:     the target system flips to failing half of its calls (a retryable 503) mid-run;
+            later it recovers and the operator resumes
+  then:     the pacer suspends the campaign within one leader tick of the flush that crosses the
+            ratio, with its reason and a `system` audit row; nothing is claimed and nothing is
+            released while it is suspended; after the resume every item succeeds exactly once
+  needs:    local
+  evidence: tests/Goldpath.IntegrationTests/CampaignSOps03Tests.cs — replay with
+            `dotnet test tests/Goldpath.IntegrationTests --filter FullyQualifiedName~CampaignSOps03Tests`
+            (2026-11-28, local, green in 27 s after the containers: RabbitMQ + PostgreSQL, 300
+            targets at 50 TPS, a 100 ms leader tick. The suspension came 58 ms after the poll
+            first saw the window across the ratio, with the reason "failure ratio 0.49 ≥ 0.3 over
+            43 outcomes … most frequent code TARGET_503 (100%)". No item was claimed during four
+            suspended seconds, and 300 items succeeded once each after the resume, out of 321
+            calls of which 21 failed. Red when the pacer's failure-ratio check is switched off: the
+            campaign kept releasing into the failure and ended CompletedWithFailures after 198
+            failed calls). The governor's half — `Suspended` in the state list, the reason and
+            the live ratio, the suspension policy in the throttle, resume offered and pause not —
+            is `CampaignPanel.test.tsx`; `ui/console/e2e/a11y.spec.ts` scans the governor with
+            auto-suspend set
+
 ## Scale-rig note (for S-FLEET-02 class)
 
 The CI reference profile proves mechanics, not telco scale. Before any 30M claim: the

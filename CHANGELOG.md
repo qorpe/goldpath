@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
 
 ## [Unreleased]
 ### Added
+- **Campaign: S-OPS-03 on a real broker, the suspended view in the governor, and the suspended alert (campaign RFC
+  R3.6, slice R3-S11, #319).** R3.1–R3.6 are now implemented; the revision's own IMPLEMENTED line waits for R3.7
+  (#291).
+  - `CampaignSOps03Tests` (RabbitMQ + PostgreSQL): a target system flips to failing half of its calls mid-run. The
+    campaign suspends within one leader tick of the flush that crosses the ratio, with its reason and a `system`
+    audit row. Nothing is claimed while it is suspended, and after the resume every item succeeds exactly once.
+    Measured locally: 58 ms after the crossing was visible, on a 100 ms tick.
+  - The console governor lists and filters `Suspended`, and shows a suspended campaign's reason in a banner and
+    the current window's failure ratio for every campaign. The throttle form sets or clears `suspendOnFailureRatio`,
+    `suspendWindow` and `suspendMinSample`, and refuses before sending a ratio outside (0, 1] or one that is not a
+    plain decimal, as well as a window or sample that is not a whole number of at least 1 or a sample larger than
+    the window. A suspended campaign offers *resume* and *abort*, never *pause*.
+  - `ops/alerts.yaml` gains `GoldpathCampaignSuspended` (`major`, for an hour after a suspension, a type's first
+    included), with its `promtool` case. The runbook gains item 16 (a campaign suspended by its failure ratio),
+    and item 3 points at auto-suspend.
+  - Four facts in `R3SuspendTests` kill R3-S10 mutants that had survived: a second campaign beside the suspension
+    flip and beside the window restart, and a zero window or sample on the throttle. The rest are open-threads T81.
 - **`--db oracle` in the solution template, the GmOracle shape at PR time, and `oracle` off SCHEMA-ONLY (G7 Oracle
   9/12, #412).** `goldpath-solution` offers `oracle` (Oracle Database 19c+, FUTC-licensed driver). Under it the
   database-owning project (Api in vertical-slice, Infrastructure in clean-architecture) references

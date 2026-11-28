@@ -12,7 +12,7 @@ namespace Goldpath.Tests.Integration;
 /// for — the window counters riding the sink's campaign update, the suspension's conditional flip on
 /// a <c>double precision</c> ratio, the bounded error-code sample, and the window restart stamping a
 /// <c>timestamptz</c> (Npgsql refuses a non-zero offset). The engine and the pacer are driven
-/// directly; S-OPS-03 on a real broker is R3-S11 (#319).
+/// directly; S-OPS-03 on a real broker is <c>CampaignSOps03Tests</c> (R3-S11, #319).
 /// </summary>
 public sealed class CampaignSuspendProof : IAsyncLifetime
 {

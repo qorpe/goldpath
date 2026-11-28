@@ -14,6 +14,7 @@ and a `runbook_url` to the item below that answers it:
 | `GoldpathCampaignNoLeader` — no process exports a tick, for 2 min | critical | [14](#14-the-pacer-stopped-ticking) |
 | `GoldpathCampaignAckTimeouts` — over 5 % of acceptances time out, for 10 min | major | [8](#8-acceptances-piling-up-r21) |
 | `GoldpathCampaignFailureRatio` — over 20 % of attempts fail (retries included, at least 100), for 10 min | major | [5](#5-failed-items--poisoned-targets) |
+| `GoldpathCampaignSuspended` — the pacer suspended a campaign by its failure ratio in the last hour | major | [16](#16-a-campaign-suspended-by-its-failure-ratio-r36) |
 | `GoldpathCampaignOrphansRereleased` — re-releases over 1 % of releases, for 15 min | minor | [9](#9-orphaned-releases-being-published-again-r26) |
 | `GoldpathCampaignRepairQueueGrowing` — an item failed terminally in the last hour | minor | [5](#5-failed-items--poisoned-targets) |
 
@@ -42,6 +43,8 @@ and a `runbook_url` to the item below that answers it:
 
 - `POST /{id}/throttle {"tps": <lower>}` — the LIVE row is re-read every leader tick;
   the new ceiling takes effect within ~250ms, no restart, no redeploy (D6).
+- Set `suspendOnFailureRatio` on the policy (create or throttle, R3.6) and the pacer stops the campaign
+  itself once a failing system crosses it, before anybody is paged: item 16.
 - Several campaign types call the same struggling system: lower that target system's shared
   ceiling instead (item 15), one change for every campaign that calls it.
 - The old→new policy lands in `LastVerb` AND the audit trail; the released items already
@@ -253,3 +256,31 @@ settle on a forged word.
   ceiling the same way. It is platform protection over every campaign, not one system's.
 - A viewer (`goldpath-ops-read`) reads the ceilings and their audit; changing one needs `goldpath-ops`.
 
+## 16. A campaign suspended by its failure ratio (R3.6)
+
+- **When:** `State=Suspended`, `GoldpathCampaignSuspended` paging, the governor showing a danger banner. The
+  campaign's failure ratio crossed `suspendOnFailureRatio` over at least `suspendMinSample` outcomes, so the
+  pacer stopped it within one leader tick of the flush that crossed (S-OPS-03, measured on a real broker). It
+  claims nothing and releases nothing; the calls already in flight drain, and their retries wait on the ladder.
+  `Suspended` is not `Paused`: nobody pressed a button, the system did.
+- **Read the reason.** `GET /{id}` → `suspendedReason`, the governor's banner, and the `suspend` row by `system` in
+  `GET /{id}/audit` all say the same thing: the ratio, the window it was measured over, its start, and the most
+  frequent error code in a sample of the window's failures, e.g. *failure ratio 0.52 ≥ 0.3 over 400 outcomes
+  since 2026-11-02T07:42:05Z (minimum sample 100); most frequent code TIMEOUT (61%)*. `failureRatioNow` is the
+  current window's ratio. `GET /{id}/outcomes` splits every failure by code (item 5).
+- **Check the target system.** The code says where to look: `TIMEOUT` and `ACK_TIMEOUT` are a system that is
+  slow or not answering, a `503`-shaped code is one refusing load, a single code on a single family of targets
+  is poisoned data (item 5), not an outage. Do not resume into a system that is still failing: the window
+  restarts on resume and the campaign suspends again after the next minimum sample.
+- **Lower the rate if it needs it.** `POST /{id}/throttle {"tps": <lower>}` is accepted while suspended (item 3),
+  and so is the suspension policy itself: `suspendOnFailureRatio`, `suspendWindow`, `suspendMinSample`, or
+  `{"clearSuspendOnFailureRatio": true}` to switch auto-suspend off for this campaign. Several campaigns of one
+  target system: lower its shared ceiling instead (item 15).
+- **Resume.** `POST /{id}/resume` (the governor's *resume*): it clears the reason and restarts the window, so the
+  failures that suspended the campaign cannot suspend it again, and the waiting retries come back on their
+  ladder. `pause` is refused in words ("is already stopped — the pacer suspended it (…). Resume it, or abort
+  it."). There is no automatic resume.
+- **Or abort.** `POST /{id}/abort {"reason": ...}` when the target system will not recover in the campaign's
+  window (item 6).
+- The suspension and your resume are both on the audit trail, with the actor; the alert resolves an hour after
+  the last suspension.
