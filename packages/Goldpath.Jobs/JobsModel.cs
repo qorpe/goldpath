@@ -184,7 +184,10 @@ public class GoldpathJobAdminAudit
     /// <summary>When the verb executed (UTC).</summary>
     public DateTimeOffset At { get; set; }
 
-    /// <summary>Who invoked it (auth principal name; "anonymous" only outside the auth floor).</summary>
+    /// <summary>
+    /// Who invoked it: the principal's id as Goldpath.Auth's <c>UserId</c> derives it (<c>NameIdentifier</c>, then
+    /// <c>sub</c>, then the name; #487). "anonymous" only outside the auth floor.
+    /// </summary>
     public string Actor { get; set; } = "";
 
     /// <summary>The verb (trigger, pause, resume, reschedule, rerun, replay-item, calendar-*, pause-all, resume-all).</summary>
