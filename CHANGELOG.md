@@ -28,6 +28,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   clean. Corpus `m9` now expects it and `m10` (`oracle` + `none`) expects nothing.
 - **The manifest schema accepts `features.distributedLocking.provider: oracle`** (additive), the provider the
   template's Oracle shape writes.
+- **Bulk's Oracle bench column: the 100k execute (G7 Oracle 8/12, #556; closes open-threads T68).** Measured once
+  #605's fix was on `main` (`672a63a`), on the same sandbox profile (4 CPUs, Debug, co-located), with two runs per
+  provider taken one after the other. The 100k-row execute with a no-op handler takes 66.8–76.1 s on Oracle
+  (1,315–1,496 rows/s) against 31.7–32.5 s on PostgreSQL (3,082–3,156 rows/s). The numbers and the profile are in
+  `packages/Goldpath.Bulk/ops/bulk-benchmarks.md`. Documentation only; no package change.
 - **Bulk's Oracle bench column: the 10k and the 1M-row intake (G7 Oracle 8/12, #556).** Measured on one machine (the
   overnight sandbox, 4 CPUs, Debug, `3403c2c`) beside PostgreSQL. The 10k intake takes 3.23 s on Oracle against
   1.84 s. The 1M-row intake validates at 11,981 rows/s against 20,485, with the same 990,049 valid, 9,951 invalid and
