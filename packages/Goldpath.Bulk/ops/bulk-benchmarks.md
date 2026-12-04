@@ -98,23 +98,45 @@ intake and the 100k execute) and `BulkIntakeBenchOracleTests` (set `GOLDPATH_BEN
 |---|---|---|---|
 | 10k-row CSV: upload → parse → validate → report | < 5 min | **1.84 s** (upload 0.67 s) | **3.23 s** (upload 1.25 s) |
 | 1M-row device list: upload → validate → report (`BulkIntakeBenchTests`, 9,951 repeats) | — | upload 1.1 s, validate 47.8 s, **20,485 rows/s**; peak managed heap 296 MiB, working set 460 MiB, database 131 MiB | upload 1.6 s, validate 81.9 s, **11,981 rows/s**; peak managed heap 207 MiB, working set 398 MiB, schema segments 164 MiB |
-| 100k-row execute, no-op handler (chunk 500) | — (baseline) | **not measured**: see below | **not measured**: see below |
+| 100k-row execute, no-op handler (chunk 500) | — (baseline) | not measured on `3403c2c` (#605); **31.7–32.5 s ≈ 3,080–3,160 rows/s** on `672a63a`, see *The 100k execute* below | not measured on `3403c2c` (#605); **66.8–76.1 s ≈ 1,310–1,500 rows/s** on `672a63a`, see below |
 
 Both intakes reported the same: 990,049 valid, 9,951 invalid, 9,951 "duplicate of row N within the file" findings.
 
-**The 100k execute is not measured on either provider.** On `3403c2c` it does not finish: 60,000 of 100,000 rows after
+**On `3403c2c` the 100k execute was not measurable on either provider.** On that commit it did not finish: 60,000 of 100,000 rows after
 21 minutes on PostgreSQL, at about 25 rows/s and slowing, with the test process at one full core and the database idle.
 The same fact on `5411bd9` (the commit before #587) ran in 35.4 s (2,827 rows/s) on this machine. #587 snapshots the
 change tracker for every row, which costs O(tracked entities) per row, and the bench runs every chunk in one context.
-That is [#605](https://github.com/qorpe/goldpath/issues/605). An Oracle number taken now would measure that defect, not
-the provider, so the column waits for #605 (open-threads T68).
+That is [#605](https://github.com/qorpe/goldpath/issues/605). An Oracle number taken then would have measured that defect,
+not the provider, so the column waited for #605 (open-threads T68); it is measured below (2026-11-28).
 
 **#605 fixed (2026-11-27): the 100k execute on PostgreSQL is 29.8 s ≈ 3,360 rows/s** again, on the same machine and
 profile as above (Debug, co-located, `postgres:17-alpine`), `scripts/bench-bulk.sh card` on branch
 `agent/605-bulk-tracked-per-row` over `main@fe67a79`. The 10k intake in the same run took 0.48 s. Run id: none (one
 local run). That is the same order as before #587 on this machine (35.4 s on `5411bd9`). The engine now records what a
-row tracks as EF raises it, instead of snapshotting the tracker per row. The Oracle column is still open-threads T68's:
-it is measured once this is on `main`.
+row tracks as EF raises it, instead of snapshotting the tracker per row. The Oracle column remained open-threads T68's at that point;
+it was measured once this was on `main` (below, 2026-11-28).
+
+### The 100k execute on both providers (open-threads T68): 2026-11-28
+
+Measured once #605 was on `main`, on the same machine and profile as the table above (the overnight agent's sandbox,
+4 logical CPUs / 15 GB, Docker Engine 29.9.3, everything co-located, **Debug**; `postgres:17-alpine` and
+`gvenzl/oracle-free:23.26.3-slim-faststart`). Code: `main` at `672a63a`, with no package change. The commands were
+`scripts/bench-bulk.sh card`, then `GOLDPATH_BENCH_PROVIDER=oracle scripts/bench-bulk.sh card`, run one after the other
+and then repeated in the same order: two runs per provider, never two at once. Run id: none (local runs).
+
+| Proof | PostgreSQL 17 (run 1 · run 2) | Oracle Free 23.26.3 (run 1 · run 2) |
+|---|---|---|
+| 100k-row execute, no-op handler (chunk 500) | **32.5 s ≈ 3,082 rows/s** · **31.7 s ≈ 3,156 rows/s** | **76.1 s ≈ 1,315 rows/s** · **66.8 s ≈ 1,496 rows/s** |
+| 10k-row CSV intake, in the same runs | 0.42 s (upload 0.02 s) · 0.44 s (upload 0.02 s) | 3.04 s (upload 1.31 s) · 2.57 s (upload 1.04 s) |
+
+- **The execute is 2.1–2.4× slower on Oracle**, the same order of magnitude, so it needs no issue of its own. It is
+  the engine's per-chunk claim, the per-row stamp and the counter update, with a handler that does nothing. Each is an
+  EF round trip, and a per-statement cost on Oracle is the likely reason. That is not profiled here: no one has split
+  the time by statement, and no Oracle-specific tuning was tried (#287).
+- **The 10k intake here is faster than in the 2026-11-26 table** on both providers (0.42 s against 1.84 s on
+  PostgreSQL). That run was on `3403c2c`, which still had #605's per-row tracker snapshot; the #605 branch's own run
+  read 0.48 s. Read the 2026-11-26 row as that commit's number, not this one's.
+- No budget is promised (oracle RFC §6). Both runs of both providers executed every row, which the fact asserts.
 
 ### Reading the numbers (oracle RFC §2.6)
 
