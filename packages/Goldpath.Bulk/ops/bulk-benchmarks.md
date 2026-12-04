@@ -102,19 +102,19 @@ intake and the 100k execute) and `BulkIntakeBenchOracleTests` (set `GOLDPATH_BEN
 
 Both intakes reported the same: 990,049 valid, 9,951 invalid, 9,951 "duplicate of row N within the file" findings.
 
-**The 100k execute is not measured on either provider.** On `3403c2c` it does not finish: 60,000 of 100,000 rows after
+**On `3403c2c` the 100k execute was not measurable on either provider.** On that commit it did not finish: 60,000 of 100,000 rows after
 21 minutes on PostgreSQL, at about 25 rows/s and slowing, with the test process at one full core and the database idle.
 The same fact on `5411bd9` (the commit before #587) ran in 35.4 s (2,827 rows/s) on this machine. #587 snapshots the
 change tracker for every row, which costs O(tracked entities) per row, and the bench runs every chunk in one context.
-That is [#605](https://github.com/qorpe/goldpath/issues/605). An Oracle number taken now would measure that defect, not
-the provider, so the column waits for #605 (open-threads T68).
+That is [#605](https://github.com/qorpe/goldpath/issues/605). An Oracle number taken then would have measured that defect,
+not the provider, so the column waited for #605 (open-threads T68); it is measured below (2026-11-28).
 
 **#605 fixed (2026-11-27): the 100k execute on PostgreSQL is 29.8 s ≈ 3,360 rows/s** again, on the same machine and
 profile as above (Debug, co-located, `postgres:17-alpine`), `scripts/bench-bulk.sh card` on branch
 `agent/605-bulk-tracked-per-row` over `main@fe67a79`. The 10k intake in the same run took 0.48 s. Run id: none (one
 local run). That is the same order as before #587 on this machine (35.4 s on `5411bd9`). The engine now records what a
-row tracks as EF raises it, instead of snapshotting the tracker per row. The Oracle column is still open-threads T68's:
-it is measured once this is on `main`.
+row tracks as EF raises it, instead of snapshotting the tracker per row. The Oracle column remained open-threads T68's at that point;
+it was measured once this was on `main` (below, 2026-11-28).
 
 ### The 100k execute on both providers (open-threads T68): 2026-11-28
 
