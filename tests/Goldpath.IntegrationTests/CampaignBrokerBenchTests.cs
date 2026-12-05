@@ -14,7 +14,9 @@ namespace Goldpath.Tests.Integration;
 /// consumers, a simulated target with latency, and the batching outcome sink (the shared
 /// <see cref="CampaignReleaseRig"/>). It measures
 /// and does not tune: the threshold is expected red on today's release path, and the red
-/// result is the baseline Parts 2 and 3 of #283's gap are judged against.
+/// result is the baseline Parts 2 and 3 of #283's gap are judged against. Its windows are seconds
+/// OF TICKS (#285, owner decision 2026-11-25; <see cref="CampaignTickSeconds"/>): the wall-clock
+/// seconds are printed beside them and not judged.
 /// <para>
 /// Knobs, all environment variables so the script can drive them:
 /// <c>GOLDPATH_BENCH_CAMPAIGN_SECONDS</c> (measurement duration, default 900; the smoke is
@@ -118,6 +120,26 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         var withinBand = perSecond.Count(n => Math.Abs(n - Tps) <= Tps * 0.05);
         var above = perSecond.Count(n => n > Tps);
         var empty = perSecond.Count(n => n == 0);
+
+        // S-FLEET-02a's verdict is over seconds OF TICKS (#285, owner decision 2026-11-25): #292's burst rule, which the
+        // scenario cites, holds over the ceil(1 s / LeaderTick) consecutive ticks that start within one second, and a
+        // late tick followed at once by the next puts more ticks into one wall-clock second than that. Each send is the
+        // pacer's tick (a tick awaits its batch before it ends); the judged ticks are those that ENDED in the window.
+        // The wall-clock seconds above stay in the report, so the host's lateness is still visible.
+        var ticksPerSecond = CampaignTickSeconds.TicksPerSecond(_rig.LeaderTick);
+        var allEnds = _rig.TickEnds.Order().ToArray();
+        var allPerTick = CampaignTickSeconds.PerTick(allEnds, _rig.Clock.SendTicks);
+        var judged = Enumerable.Range(0, allEnds.Length)
+            .Where(i => allEnds[i] >= measureFrom.UtcTicks && allEnds[i] < measureTo.UtcTicks)
+            .Select(i => allPerTick[i])
+            .ToArray();
+        var tickSeconds = CampaignTickSeconds.Seconds(judged, ticksPerSecond);
+        var tickSorted = tickSeconds.Order().ToArray();
+        var tickWithinBand = tickSeconds.Count(n => Math.Abs(n - Tps) <= Tps * 0.05);
+        var tickAbove = CampaignTickSeconds.WindowsAbove(judged, ticksPerSecond, Tps);
+        var lateTicks = Enumerable.Range(1, allEnds.Length - 1)
+            .Count(i => allEnds[i] >= measureFrom.UtcTicks && allEnds[i] < measureTo.UtcTicks
+                && allEnds[i] - allEnds[i - 1] > _rig.LeaderTick.Ticks * 3 / 2);
         var executions = CampaignReleaseRig.SimulatedTarget.Executions;
         var queued = Query(db => db.Set<GoldpathCampaignItem>().AsNoTracking()
             .LongCount(i => i.CampaignId == campaignId && i.State == GoldpathCampaignItemState.Released));
@@ -128,7 +150,9 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"BENCH-CAMPAIGN broker: published {released.Count} item messages in the window = {released.Count / (double)Seconds:F1}/s mean; per-second p50 {CampaignFleet02Verdict.Percentile(sorted, 0.50)} p95 {CampaignFleet02Verdict.Percentile(sorted, 0.95)} min {sorted[0]} max {sorted[^1]}"));
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"BENCH-CAMPAIGN broker: windows within ±5%: {withinBand}/{Seconds} = {100.0 * withinBand / Seconds:F1}%; above the ceiling: {above}; empty: {empty}"));
+            $"BENCH-CAMPAIGN broker: wall-clock windows within ±5%: {withinBand}/{Seconds} = {100.0 * withinBand / Seconds:F1}%; above the ceiling: {above}; empty: {empty} (reported, not judged)"));
+        _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"BENCH-CAMPAIGN broker: seconds of ticks (the verdict; {ticksPerSecond} ticks of {_rig.LeaderTick.TotalMilliseconds:F0} ms): {judged.Length} ticks ended in the window, {lateTicks} of them more than 1.5 ticks after the one before; {tickSeconds.Length} seconds of ticks, p50 {(tickSorted.Length == 0 ? 0 : CampaignFleet02Verdict.Percentile(tickSorted, 0.50))} min {(tickSorted.Length == 0 ? 0 : tickSorted[0])} max {(tickSorted.Length == 0 ? 0 : tickSorted[^1])}; within ±5%: {tickWithinBand}/{tickSeconds.Length} = {(tickSeconds.Length == 0 ? 0 : 100.0 * tickWithinBand / tickSeconds.Length):F1}%; sliding windows above the ceiling: {tickAbove} (largest {CampaignTickSeconds.MaxWindow(judged, ticksPerSecond)})"));
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"BENCH-CAMPAIGN broker: reconciliation sink {row.SucceededCount + row.FailedCount} (ok {row.SucceededCount}, failed {row.FailedCount}) / durable {durable} / handler executions {executions.Values.Sum()} over {executions.Count} targets, executed twice {twice}; released but never claimed at the pause {queued}; published in all {_rig.Clock.Ticks.Count}"));
 
@@ -137,10 +161,11 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         Assert.Equal(durable, executions.Values.Sum());
         Assert.Equal(0, twice);
 
-        // S-FLEET-02a's thresholds: at least 95% of one-second windows within ±5%, none above.
-        Assert.True(withinBand >= Seconds * 0.95,
-            string.Create(CultureInfo.InvariantCulture, $"only {withinBand}/{Seconds} one-second windows were within ±5% of {Tps} TPS"));
-        Assert.Equal(0, above);
+        // S-FLEET-02a's thresholds, over seconds of ticks: at least 95% within ±5%, no window of consecutive ticks above.
+        Assert.True(tickSeconds.Length > 0, "no whole second of ticks ended inside the measurement window");
+        Assert.True(tickWithinBand >= tickSeconds.Length * 0.95,
+            string.Create(CultureInfo.InvariantCulture, $"only {tickWithinBand}/{tickSeconds.Length} seconds of ticks were within ±5% of {Tps} TPS"));
+        Assert.Equal(0, tickAbove);
     }
 }
 

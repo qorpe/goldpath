@@ -86,7 +86,10 @@ S-FLEET-02a — One leader sustains 1000 TPS on a real broker (local profile of 
             then pause and let claimed work drain
   then:     at least 95% of one-second windows within ±5% of 1000; zero windows above 1000
             (the burst rule of #292); exactly-once: sink outcomes = durable terminal items = handler
-            executions, nothing executed twice
+            executions, nothing executed twice. A window is a second OF TICKS, the ceil(1 s /
+            LeaderTick) consecutive ticks #292's rule is stated over (owner decision 2026-11-25 on
+            #285); "none above" holds for every such run of ticks, sliding. Wall-clock seconds are
+            reported beside it and not judged
   needs:    local (thresholds approved by the owner on #283, 2026-10-20)
   evidence: CampaignBrokerBenchTests via scripts/bench-campaign.sh broker; numbers in
             packages/Goldpath.Campaign/ops/campaign-benchmarks.md. RED on today's release
@@ -94,7 +97,11 @@ S-FLEET-02a — One leader sustains 1000 TPS on a real broker (local profile of 
             Still RED after batched publishing (#285; local run, no run id, 2026-11-10,
             agent/285-batched-release@86615f6): 809.0/s over 900 s, 37.6% of windows in
             band, 50 above 1000, exactly-once over 724,500 items; the 2-minute smoke
-            reached 969.2/s and 72.5%. What remains: open-threads T67
+            reached 969.2/s and 72.5%. Judged over seconds of ticks (owner decision
+            2026-11-25), GREEN on the same profile (local run, no run id, 2026-12-05,
+            agent/285-tick-second-verdict@c3e40f9): 676/676 seconds of ticks within ±5%, 0 above,
+            exactly-once over 666,000 items; wall-clock mean 751.4/s, 2,705 of 3,600 ticks (not
+            judged). What remains, the cadence and the off-host run: open-threads T67
 
 S-FLEET-03 — Two campaigns under one GlobalTps never jointly exceed it
   modules:  campaign R1.4
