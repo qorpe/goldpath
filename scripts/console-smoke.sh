@@ -33,6 +33,8 @@ cleanup() {
   rm -f "$ROOT/ui/console/public/console.config.json" 2>/dev/null || true
 }
 trap cleanup EXIT
+# shellcheck source=scripts/wait-host-ready.sh
+source "$ROOT/scripts/wait-host-ready.sh"
 
 echo "── the console dist (this is the ONLY place Node is needed — adopters never run it)"
 bash "$ROOT/scripts/build-console.sh" >/dev/null
@@ -71,6 +73,13 @@ docker exec "$MQ_NAME" rabbitmq-diagnostics -q check_port_connectivity >/dev/nul
   echo "the broker never came up:"; docker logs "$MQ_NAME" 2>&1 | tail -20; exit 1;
 }
 
+echo "── the test host, built ONCE before any readiness clock starts"
+# The three apps below are the same project. Built here, they start with --no-build: the
+# readiness budgets then measure a host starting, not a compile (the 2026-12-04 nightly spent
+# its 60 s building and gave up on a host that was still initialising Quartz — #621), and the
+# three no longer race each other to build the same output directory.
+dotnet build "$ROOT/tests/Goldpath.Jobs.TestHost" --nologo -v quiet
+
 echo "── the app (real packages, real Quartz, real broker, the FROZEN admin surface)"
 # Product console link tiles (#257): one same-origin product (a stand-in page the host
 # mounts at /product/console/, the Coexist shape) and one on ANOTHER origin (the auth-floored
@@ -79,33 +88,26 @@ GOLDPATH_CONSOLE_ORIGIN="$CONSOLE_URL" \
   GOLDPATH_CONSOLE_SERVICES="open=$SERVICE_URL;auth-floored=$SECURED_URL;tenant-scoped=$TENANT_URL" \
   GOLDPATH_CONSOLE_LINKS="Product=/product/console/;Floored console=$SECURED_URL/goldpath/console/" \
   GOLDPATH_LINKS_ONLY_CONSOLE="Product=/product/console/" \
-  dotnet run --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- "$CONNECTION" --console "$SERVICE_URL" --broker "$BROKER" --fleet console-smoke > /tmp/console-smoke-host.log 2>&1 &
+  dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- "$CONNECTION" --console "$SERVICE_URL" --broker "$BROKER" --fleet console-smoke > /tmp/console-smoke-host.log 2>&1 &
 HOST_PID=$!
-for _ in $(seq 1 60); do
-  grep -q "CONSOLEHOST-READY" /tmp/console-smoke-host.log && break
-  sleep 1
-done
-grep -q "CONSOLEHOST-READY" /tmp/console-smoke-host.log || { echo "the app never came up:"; tail -30 /tmp/console-smoke-host.log; exit 1; }
+wait_host_ready "the app" /tmp/console-smoke-host.log "$HOST_PID" 60 || exit 1
 
 echo "── the refusing apps (auth floor raised · tenant-scoped)"
 docker exec "$PG_NAME" createdb -U postgres secured >/dev/null 2>&1 || true
 docker exec "$PG_NAME" createdb -U postgres tenanted >/dev/null 2>&1 || true
 GOLDPATH_CONSOLE_ORIGIN="$CONSOLE_URL" \
-  dotnet run --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
+  dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
   "Host=localhost;Port=55432;Database=secured;Username=postgres;Password=smoke" \
   --console "$SECURED_URL" --secured --fleet secured-smoke > /tmp/console-smoke-secured.log 2>&1 &
 SECURED_PID=$!
 GOLDPATH_CONSOLE_ORIGIN="$CONSOLE_URL" \
-  dotnet run --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
+  dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
   "Host=localhost;Port=55432;Database=tenanted;Username=postgres;Password=smoke" \
   --console "$TENANT_URL" --multitenant --fleet tenanted-smoke > /tmp/console-smoke-tenanted.log 2>&1 &
 TENANT_PID=$!
-for _ in $(seq 1 90); do
-  grep -q "CONSOLEHOST-READY" /tmp/console-smoke-secured.log && grep -q "CONSOLEHOST-READY" /tmp/console-smoke-tenanted.log && break
-  sleep 1
-done
-grep -q "CONSOLEHOST-READY" /tmp/console-smoke-secured.log || { echo "the secured app never came up:"; tail -20 /tmp/console-smoke-secured.log; exit 1; }
-grep -q "CONSOLEHOST-READY" /tmp/console-smoke-tenanted.log || { echo "the tenant-scoped app never came up:"; tail -20 /tmp/console-smoke-tenanted.log; exit 1; }
+# Both started together, so the second wait's budget runs concurrently with the first's.
+wait_host_ready "the secured app" /tmp/console-smoke-secured.log "$SECURED_PID" 90 || exit 1
+wait_host_ready "the tenant-scoped app" /tmp/console-smoke-tenanted.log "$TENANT_PID" 90 || exit 1
 
 # The cross-service registry the console reads at runtime (console RFC §3). Written here
 # rather than committed: it names the three apps THIS run started, and an adopter's file

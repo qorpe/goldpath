@@ -45,6 +45,8 @@ jobs:
         run: |
           bash scripts/docs-freshness.sh
           bash scripts/docs-freshness.sh --selftest
+      - name: host readiness self-test (#621 — a crash, a timeout and a ready host are told apart; no backgrounded `dotnet run` builds inside its readiness clock)
+        run: bash scripts/wait-host-ready.sh --selftest
       - name: corpay feed self-test (#378 — the nightly packs this repository only while the train is unpublished)
         run: ./scripts/corpay-feed.sh --selftest
       - name: merge tiers self-test (ADR-0014 — the rules this PR proposes still put every fixture where it belongs)
