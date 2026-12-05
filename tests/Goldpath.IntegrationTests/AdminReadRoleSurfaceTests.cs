@@ -33,6 +33,7 @@ namespace Goldpath.Tests.Integration;
 public sealed class AdminReadRoleSurfaceTests : IAsyncLifetime
 {
     private const string RolesHeader = "X-Test-Roles";
+    private const string NoIdHeader = "X-Test-No-Id";
     private const string ArchivedDocument = "{\"id\":\"P-1\",\"holder\":\"A. Holder\"}";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -231,6 +232,28 @@ public sealed class AdminReadRoleSurfaceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// #487 (T-APR-12): on every surface, every verb route refuses an operator who holds the role but carries no id
+    /// (no NameIdentifier, sub or name claim), in the guard's words, before any handler runs. The sweep reads the
+    /// route table, so a verb added later cannot act as "anonymous" on a secured surface.
+    /// </summary>
+    [Fact]
+    public async Task Every_verb_refuses_an_operator_with_no_id_in_words()
+    {
+        var nameless = Client("goldpath-ops");
+        nameless.DefaultRequestHeaders.Add(NoIdHeader, "true");
+        var verbs = AdminRoutes().Where(r => !IsRead(r.Methods)).ToList();
+        Assert.NotEmpty(verbs);
+
+        foreach (var (_, pattern, methods) in verbs)
+        {
+            using var refused = await nameless.SendAsync(Verb(methods[0], pattern));
+            var body = await refused.Content.ReadAsStringAsync();
+            Assert.True(refused.StatusCode == HttpStatusCode.Forbidden, $"{methods[0]} {pattern} answered {(int)refused.StatusCode} to an operator with no id: {body}");
+            Assert.Contains("the principal carries no NameIdentifier, sub or name claim", body, StringComparison.Ordinal);
+        }
+    }
+
     private HttpClient Client(string role)
     {
         var client = _app.GetTestClient();
@@ -260,8 +283,10 @@ public sealed class AdminReadRoleSurfaceTests : IAsyncLifetime
                 return Task.FromResult(AuthenticateResult.NoResult());
             }
 
+            // #487: with the no-id header the identity holds its roles and nothing the admin actor could be named by.
+            Claim[] id = Request.Headers.ContainsKey(NoIdHeader) ? [] : [new Claim(ClaimTypes.NameIdentifier, "test-user")];
             var identity = new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, "test-user"), .. roles.ToString().Split(',').Select(r => new Claim(ClaimTypes.Role, r.Trim()))], Name);
+                [.. id, .. roles.ToString().Split(',').Select(r => new Claim(ClaimTypes.Role, r.Trim()))], Name);
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Name)));
         }
     }

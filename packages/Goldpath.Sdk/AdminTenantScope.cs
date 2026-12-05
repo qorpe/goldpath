@@ -43,7 +43,7 @@ public static class AdminTenantScope
                 http.RequestServices.GetRequiredService<ILoggerFactory>()
                     .CreateLogger("Goldpath.AdminSurface")
                     .LogWarning("Cross-tenant admin access by {Actor}: requested tenant {Requested} (ambient {Ambient}).",
-                        http.User.Identity?.Name ?? "anonymous", requested ?? "<all>", ambient ?? "<none>");
+                        AdminActor.Of(http), requested ?? "<all>", ambient ?? "<none>");
             }
 
             return new Resolution(null, requested);

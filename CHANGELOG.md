@@ -1112,6 +1112,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   are closed here with that reason.
 
 ### Fixed
+- **Approvals admin: four-eyes holds for a requester who filed under their `UserId` (#487).** On the approve and reject
+  routes, the decider is now the same id an app files a request under, so self-approval answers `FourEyesViolation`.
+  The Security entry below has the detail.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone
@@ -1744,6 +1747,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   releasing that tick. It now reaches every campaign with work in flight.
 
 ### Security
+- **The admin surfaces name their actor by the principal's id, so a requester can no longer approve their own request
+  on the Approvals admin route (#487, threat model T-APR-12).** The decider was `Identity.Name`. That is null for most
+  OIDC tokens, so operators decided as `anonymous`, and it is not the id an app files a request under, so four-eyes
+  compared two identifier spaces. A `sub`-only requester approving their own request got `Applied`.
+  - The Approvals, Campaign, Bulk, Jobs and Archival admin surfaces, and `AdminTenantScope`'s cross-tenant log line,
+    now take the actor from one internal derivation in Goldpath.Sdk: `NameIdentifier`, then `sub`, then the name,
+    exactly as Goldpath.Auth's `UserId`. No public API is added.
+  - On a secured surface, `AdminSurfaceGuard` refuses a verb with `403` and a message naming the rule when the
+    principal carries no id, or an id longer than 128 characters (the narrowest actor column, which would otherwise
+    fail the write or, cut to fit, stop matching the requester). `exposeUnsecured` keeps `anonymous`.
+  - `GoldpathApprovalEngine.RequestAsync`'s `requestedBy` is documented as that id.
+  - Audit rows written from now on carry ids where they carried display names. The preview.10 upgrade guide has the
+    step.
 - **A notification failure no longer shows its recipient: the provider's text is masked before `Detail`, the repair
   reason and the log see it (#532, threat T-NTF-09).**
   - **What was wrong:** the send job stored the channel's exception text verbatim as `Detail`, which the admin
