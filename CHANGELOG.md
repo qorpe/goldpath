@@ -974,6 +974,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   empty matrix that passes. `stryker/README.md` and the release checklist name it.
 
 ### Changed
+- **S-FLEET-02a's broker bench judges seconds of ticks (#285; owner decision 2026-11-25).** Tests only, plus an
+  `InternalsVisibleTo Goldpath.IntegrationTests` on `Goldpath.Campaign`; no public API or behaviour change. A window is
+  the `ceil(1 s / LeaderTick)` consecutive ticks #292's burst rule is stated over, where it was a wall-clock second.
+  The rig records each tick's end from the package's `Ticked` event and attributes each item send to its tick. "None
+  above" is checked over every run of that many ticks, sliding. The wall-clock seconds are still printed and are not
+  judged. On the overnight sandbox the 15-minute run is green as defined: 676/676 within ±5%, 0 above, exactly-once
+  over 666,000. The leader's cadence is not covered: 2,705 of 3,600 ticks ended, a wall-clock mean of 751.4/s.
+  Open-threads T67 keeps that, and T82 the same reading for S-FLEET-02.
 - **The verbs that infer an app's provider refuse an Oracle app in words (#412).** `goldpath add feature`,
   `goldpath add worker` and `goldpath new service` read anything that was not PostgreSQL as SQL Server (or the
   reverse), so on an app generated with `--db oracle` they would have written another provider's code into it. They
