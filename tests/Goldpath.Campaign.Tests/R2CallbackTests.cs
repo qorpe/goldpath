@@ -185,7 +185,7 @@ public class R2CallbackTests
         var campaign = await AcceptAsync(fixture);
         await using var host = await CallbackHost.StartAsync(fixture);
         var path = $"/goldpath/campaign/callbacks/winback/{campaign:N}/fota-1";
-        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var now = host.Now;
 
         var response = attack switch
         {
@@ -418,7 +418,7 @@ public class R2CallbackTests
         using var fixture = R2Tests.ActionFixture(sourceSize: 1);
         await using var host = await CallbackHost.StartAsync(fixture);
         var path = $"/goldpath/campaign/callbacks/winback/{Guid.NewGuid():N}/x";
-        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var now = host.Now;
         var signature = GoldpathCampaignCallbackSignature.Sign(CampaignFixture.CallbackSecret, "POST", path, now, Encoding.UTF8.GetBytes("""{"succeeded":true}"""));
         Assert.Equal(HttpStatusCode.NotFound, (await host.PostRawAsync(path + "?trace=abc", """{"succeeded":true}""", now, signature)).StatusCode);
     }
@@ -435,6 +435,7 @@ public class R2CallbackTests
         Assert.Equal(HttpStatusCode.NotFound, (await host.PostAsync(path, "{\"succeeded\":true}", timestamp: at - 300)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await host.PostAsync(path, "{\"succeeded\":true}", timestamp: at + 300)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostAsync(path, "{\"succeeded\":true}", timestamp: at - 301)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostAsync(path, "{\"succeeded\":true}", timestamp: at + 301)).StatusCode);
     }
 
     /// <summary>R2.8: only the v1 scheme verifies — the right MAC under another scheme name, or a truncated one, is refused.</summary>
@@ -444,7 +445,7 @@ public class R2CallbackTests
         using var fixture = R2Tests.ActionFixture(sourceSize: 1);
         await using var host = await CallbackHost.StartAsync(fixture);
         var path = $"/goldpath/campaign/callbacks/winback/{Guid.NewGuid():N}/x";
-        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var now = host.Now;
         var v1 = GoldpathCampaignCallbackSignature.Sign(CampaignFixture.CallbackSecret, "POST", path, now, Encoding.UTF8.GetBytes("{\"succeeded\":true}"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostRawAsync(path, "{\"succeeded\":true}", now, "v2=" + v1[3..])).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostRawAsync(path, "{\"succeeded\":true}", now, v1[..^2])).StatusCode);
@@ -534,22 +535,32 @@ public class R2CallbackTests
     {
         private readonly WebApplication _app;
 
-        private CallbackHost(WebApplication app, HttpClient client)
+        private CallbackHost(WebApplication app, HttpClient client, ManualClock clock)
         {
             _app = app;
             Client = client;
+            Clock = clock;
         }
 
         public HttpClient Client { get; }
 
-        public static async Task<CallbackHost> StartAsync(CampaignFixture fixture, TimeProvider? clock = null)
+        /// <summary>
+        /// The clock the host verifies timestamps against. It never moves on its own and it is
+        /// never the machine's: by default it stands three days behind, so a timestamp signed from
+        /// <see cref="DateTimeOffset.UtcNow"/> is refused every time rather than accepted or refused
+        /// by which side of a second boundary the request happened to cross (#619).
+        /// </summary>
+        public ManualClock Clock { get; }
+
+        /// <summary>The host's "now", in the Unix seconds a callback timestamp carries.</summary>
+        public long Now => Clock.Now.ToUnixTimeSeconds();
+
+        public static async Task<CallbackHost> StartAsync(CampaignFixture fixture, ManualClock? clock = null)
         {
+            clock ??= new ManualClock(DateTimeOffset.UtcNow.AddDays(-3));
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
-            if (clock is not null)
-            {
-                builder.Services.AddSingleton(clock);
-            }
+            builder.Services.AddSingleton<TimeProvider>(clock);
 
             builder.Services.AddDbContext<CampaignTestContext>(o => o.UseSqlite(fixture.Connection));
             builder.Services.AddSingleton(fixture.Options);
@@ -558,12 +569,12 @@ public class R2CallbackTests
             var app = builder.Build();
             app.MapGoldpathCampaignCallbacks<CampaignTestContext>();
             await app.StartAsync();
-            return new CallbackHost(app, app.GetTestClient());
+            return new CallbackHost(app, app.GetTestClient(), clock);
         }
 
         public Task<HttpResponseMessage> PostAsync(string path, string json, string secret = CampaignFixture.CallbackSecret, long? timestamp = null)
         {
-            var at = timestamp ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var at = timestamp ?? Now;
             return PostRawAsync(path, json, at, GoldpathCampaignCallbackSignature.Sign(secret, "POST", path, at, Encoding.UTF8.GetBytes(json)));
         }
 
