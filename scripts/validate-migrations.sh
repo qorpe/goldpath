@@ -86,9 +86,11 @@ psql_q "INSERT INTO \"Orders\" (\"Reference\", \"Status\", \"Amount\", \"Created
 [ "$(psql_q 'SELECT count(*) FROM "Orders";')" = "2" ] || fail "seed did not land"
 
 echo "── (...app second) PRODUCTION smoke against the bundled schema"
+# Built first, so the 60 s health budget measures the app starting, not a compile (#621).
+dotnet build "$APP/src/MigShop.Api" --nologo -v quiet
 ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS="http://127.0.0.1:18080" \
   ConnectionStrings__ordersdb="$CONN" \
-  dotnet run --project "$APP/src/MigShop.Api" --no-launch-profile >/dev/null 2>&1 &
+  dotnet run --no-build --project "$APP/src/MigShop.Api" --no-launch-profile >/dev/null 2>&1 &
 API_PID=$!
 HEALTH=""
 for _ in $(seq 1 60); do

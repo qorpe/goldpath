@@ -1112,6 +1112,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   are closed here with that reason.
 
 ### Fixed
+- **The console smoke builds its test host once, before any readiness clock starts, and says why a host did not come up
+  (#621).** Scripts and CI only; no package change. `scripts/console-smoke.sh` started each of its three apps with
+  `dotnet run`, so the 60 s and 90 s readiness budgets covered the compile as well as the start, and the three raced to
+  build the same project: the 2026-12-04 nightly gave up on a host that was still initialising Quartz. The project is
+  now built once and each app starts with `--no-build`; `console-screenshots.sh` and the production smoke in
+  `validate-migrations.sh` do the same. The wait is one helper, `scripts/wait-host-ready.sh`, which reports
+  `ready after N s`, `exited (code C) after N s before it was ready` the moment the process is gone (a crash no longer
+  waits out the budget), or `timed out after N s, still running and not ready`, each failure with the log's tail.
+  Its `--selftest` runs in `gates`, and it also refuses any backgrounded `dotnet run` under `scripts/` that lacks
+  `--no-build`, so the next script to start a host cannot put its build back inside the clock. No smoke assertion
+  changed.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone
