@@ -1120,9 +1120,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   `validate-migrations.sh` do the same. The wait is one helper, `scripts/wait-host-ready.sh`, which reports
   `ready after N s`, `exited (code C) after N s before it was ready` the moment the process is gone (a crash no longer
   waits out the budget), or `timed out after N s, still running and not ready`, each failure with the log's tail.
-  Its `--selftest` runs in `gates`, and it also refuses any backgrounded `dotnet run` under `scripts/` that lacks
-  `--no-build`, so the next script to start a host cannot put its build back inside the clock. No smoke assertion
-  changed.
+  The marker is matched as a literal string, and each caller empties its log before starting the host, so a marker a
+  previous run left cannot read as ready at 0 s. Its `--selftest` runs in `gates`, and it also sweeps `scripts/` for a
+  `dotnet run` that builds inside a readiness clock. The sweep is fail-closed rather than a list of background
+  spellings: a `dotnet run` without `--no-build` (before any `--`) is refused when its own line backgrounds anything,
+  or when its script backgrounds anything at all and the line is not marked `# foreground: <why>` — so a trailing
+  comment, `& PID=$!`, a multi-line `( … ) &` or a command held in a variable cannot slip past it, and the foreground
+  CLI calls in `validate-migrations.sh` now carry that marker. No smoke assertion changed.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone

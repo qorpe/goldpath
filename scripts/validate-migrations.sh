@@ -23,13 +23,13 @@ cd "$ROOT"
 # dev-loop fallback (same convention the CLI's GOLDPATH_SPECDRIFT override serves).
 if [ -z "${GOLDPATH_SPECDRIFT:-}" ] && ! command -v specdrift >/dev/null; then
   if [ -d "$HOME/Repositories/specdrift/src/Specdrift" ]; then
-    export GOLDPATH_SPECDRIFT="dotnet run --project $HOME/Repositories/specdrift/src/Specdrift --"
+    export GOLDPATH_SPECDRIFT="dotnet run --project $HOME/Repositories/specdrift/src/Specdrift --"  # foreground: the CLI runs it to completion
   else
     # CI / fresh machine: the same pinned shallow clone validate-gm.sh uses.
     SPECDRIFT_REF=v0.4.0
     SPECDRIFT_SRC="${TMPDIR:-/tmp}/goldpath-specdrift-$SPECDRIFT_REF"
     [ -d "$SPECDRIFT_SRC" ] || git clone --quiet --depth 1 --branch "$SPECDRIFT_REF" https://github.com/omercelikdev/specdrift "$SPECDRIFT_SRC"
-    export GOLDPATH_SPECDRIFT="dotnet run --project $SPECDRIFT_SRC/src/Specdrift --"
+    export GOLDPATH_SPECDRIFT="dotnet run --project $SPECDRIFT_SRC/src/Specdrift --"  # foreground: the CLI runs it to completion
   fi
 fi
 
@@ -70,7 +70,7 @@ open(path, "w").write(s)
 PY
 
 echo "── goldpath db init (the Initial migration)"
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db init --path . | tail -2)
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db init --path . | tail -2)  # foreground: the CLI, run to completion
 
 echo "── postgres up (disposable)"
 docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
@@ -78,7 +78,7 @@ docker run -d --name "$PG_NAME" -e POSTGRES_PASSWORD=proof -e POSTGRES_DB=orders
 until docker exec "$PG_NAME" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
 
 echo "── v1 bundle -> apply (bundle first...)"
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)  # foreground: the CLI, run to completion
 "$APP/artifacts/migrations/MigShop.Api-migrations" --connection "$CONN" >/dev/null
 
 echo "── seed LIVE data"
@@ -108,9 +108,9 @@ mkdir -p "$APP/specs"
 cp "$APP/src/MigShop.Api/openapi/MigShop.Api.json" "$APP/specs/MigShop.Api.json"
 
 echo "── PROOF 1: enable a feature on the LIVE system (add feature notification)"
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- add feature notification --path . | tail -3)
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db add AddNotification --path . | tail -1)
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- add feature notification --path . | tail -3)  # foreground: the CLI, run to completion
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db add AddNotification --path . | tail -1)  # foreground: the CLI, run to completion
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)  # foreground: the CLI, run to completion
 "$APP/artifacts/migrations/MigShop.Api-migrations" --connection "$CONN" >/dev/null
 [ "$(psql_q 'SELECT count(*) FROM "Orders";')" = "2" ] || fail "proof 1: existing data was lost"
 [ "$(psql_q "SELECT count(*) FROM information_schema.tables WHERE table_name='GoldpathNotifications';")" = "1" ] || fail "proof 1: notification tables did not arrive"
@@ -127,8 +127,8 @@ s = s.replace("    public DateTimeOffset CreatedAt { get; set; }",
     "    public DateTimeOffset CreatedAt { get; set; }\n\n    /// <summary>Upgrade-rehearsal column (validate-migrations proof 2).</summary>\n    public string? LoyaltyTier { get; set; }")
 open(path, "w").write(s)
 PY
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db add UpgradeRehearsal --path . | tail -1)
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db add UpgradeRehearsal --path . | tail -1)  # foreground: the CLI, run to completion
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db bundle --path . | tail -1)  # foreground: the CLI, run to completion
 "$APP/artifacts/migrations/MigShop.Api-migrations" --connection "$CONN" >/dev/null
 [ "$(psql_q 'SELECT count(*) FROM "Orders";')" = "2" ] || fail "proof 2: data lost during upgrade"
 [ "$(psql_q 'SELECT "Amount" FROM "Orders" WHERE "Reference"='"'"'ORD-2'"'"';')" = "250.5000" ] || fail "proof 2: values corrupted"
@@ -140,8 +140,8 @@ echo "   PROOF 2 GREEN: populated table altered in place, zero loss"
 cp "$APP/src/MigShop.Api/openapi/MigShop.Api.json" "$APP/specs/MigShop.Api.json"
 
 echo "── PROOF 3: multi-head isolation — the worker's migrations carry ONLY its own tables"
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- add worker eod-report --trigger jobs --path . | tail -2)
-(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db init --path . | tail -2)
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- add worker eod-report --trigger jobs --path . | tail -2)  # foreground: the CLI, run to completion
+(cd "$APP" && dotnet run --project "$ROOT/tools/Goldpath.Cli" -- db init --path . | tail -2)  # foreground: the CLI, run to completion
 WORKER_PROJ=$(ls -d "$APP"/src/*Worker | head -1)
 WORKER_SQL="$WORK/worker-migrations.sql"
 (cd "$APP" && dotnet ef migrations script --project "$WORKER_PROJ" --startup-project "$WORKER_PROJ" -o "$WORKER_SQL" >/dev/null)

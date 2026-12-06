@@ -81,6 +81,8 @@ echo "── the test host, built ONCE before any readiness clock starts"
 dotnet build "$ROOT/tests/Goldpath.Jobs.TestHost" --nologo -v quiet
 
 echo "── the app (real packages, real Quartz, real broker, the FROZEN admin surface)"
+# Each log is emptied before its host starts: a marker an earlier run left would read as ready (#621).
+: > /tmp/console-smoke-host.log
 # Product console link tiles (#257): one same-origin product (a stand-in page the host
 # mounts at /product/console/, the Coexist shape) and one on ANOTHER origin (the auth-floored
 # app's console, the Mockifyr shape). A second, links-only console rides /linked/console/.
@@ -95,6 +97,8 @@ wait_host_ready "the app" /tmp/console-smoke-host.log "$HOST_PID" 60 || exit 1
 echo "── the refusing apps (auth floor raised · tenant-scoped)"
 docker exec "$PG_NAME" createdb -U postgres secured >/dev/null 2>&1 || true
 docker exec "$PG_NAME" createdb -U postgres tenanted >/dev/null 2>&1 || true
+: > /tmp/console-smoke-secured.log
+: > /tmp/console-smoke-tenanted.log
 GOLDPATH_CONSOLE_ORIGIN="$CONSOLE_URL" \
   dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
   "Host=localhost;Port=55432;Database=secured;Username=postgres;Password=smoke" \

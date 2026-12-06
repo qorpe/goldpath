@@ -37,6 +37,7 @@ for _ in $(seq 1 90); do docker exec "$MQ" rabbitmq-diagnostics -q check_port_co
 echo "── the app (serving its own console)"
 # Built first, so the readiness budget measures a host starting, not a compile (#621).
 dotnet build "$ROOT/tests/Goldpath.Jobs.TestHost" --nologo -v quiet
+: > /tmp/goldpath-shot-host.log   # emptied first: a marker an earlier run left would read as ready
 dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
   "Host=localhost;Port=55450;Database=smoke;Username=postgres;Password=smoke" \
   --console "$URL" --broker "amqp://guest:guest@localhost:55680" --fleet payments-eod > /tmp/goldpath-shot-host.log 2>&1 &
