@@ -111,4 +111,72 @@ public sealed class CampaignTickSecondsTests
         Assert.Equal(0, CampaignTickSeconds.WindowsAbove([], 4, 1_000));
         Assert.Empty(CampaignTickSeconds.Seconds([300L, 300], 4));
     }
+
+    [Fact]
+    public void A_burst_in_the_first_partial_window_is_counted_once()
+        => Assert.Equal(1, CampaignTickSeconds.WindowsAbove([1_001L, 0, 0, 0], 4, 1_000));
+
+    private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(250);
+
+    // An empty or short feed must reach the fail-closed reason, never an exception on the way to it (#285 verifier
+    // finding 1: an unwired Ticked feed threw ArgumentOutOfRangeException for Range(1, -1) before the assertion ran).
+    public static TheoryData<string, long[], long[]> FeedsWithNoSecondOfTicks => new()
+    {
+        { "no tick ever ended (an unwired feed)", [], [] },
+        { "no tick, but sends", [], [10 * Ms, 20 * Ms] },
+        { "one tick in the window", [100 * Ms], [50 * Ms] },
+        { "three ticks, short of one second of four", [250 * Ms, 500 * Ms, 750 * Ms], [100 * Ms] },
+        { "every tick ended before the window", [-500 * Ms, -250 * Ms], [-300 * Ms] },
+        { "every tick ended at or after its end", [10_000 * Ms, 10_250 * Ms, 10_500 * Ms, 10_750 * Ms], [10_100 * Ms] },
+    };
+
+    [Theory]
+    [MemberData(nameof(FeedsWithNoSecondOfTicks))]
+    public void A_feed_with_no_whole_second_of_ticks_fails_closed_with_its_reason(string _, long[] ends, long[] sends)
+    {
+        var verdict = CampaignTickSeconds.Judge(ends, sends, 0, 10_000 * Ms, Tick, 1_000);
+
+        Assert.Empty(verdict.Seconds);
+        Assert.Equal(0, verdict.Late);
+        Assert.Equal("no whole second of ticks ended inside the measurement window", verdict.Failure);
+    }
+
+    [Fact]
+    public void A_steady_second_of_ticks_passes()
+    {
+        long[] ends = [250 * Ms, 500 * Ms, 750 * Ms, 1_000 * Ms];
+        var sends = ends.SelectMany(end => Enumerable.Repeat(end - Ms, 250)).ToArray();
+
+        var verdict = CampaignTickSeconds.Judge(ends, sends, 0, 10_000 * Ms, Tick, 1_000);
+
+        Assert.Equal([1_000L], verdict.Seconds);
+        Assert.Equal(1, verdict.WithinBand);
+        Assert.Null(verdict.Failure);
+    }
+
+    [Fact]
+    public void Too_few_seconds_within_the_band_and_a_window_above_the_ceiling_each_fail_with_their_own_reason()
+    {
+        long[] ends = [250 * Ms, 500 * Ms, 750 * Ms, 1_000 * Ms];
+
+        var low = CampaignTickSeconds.Judge(ends, ends.SelectMany(e => Enumerable.Repeat(e - Ms, 200)), 0, 10_000 * Ms, Tick, 1_000);
+        Assert.Equal("only 0/1 seconds of ticks were within ±5% of 1000 TPS", low.Failure);
+
+        // 1,040 is within ±5% of 1,000, so only the ceiling is broken.
+        var high = CampaignTickSeconds.Judge(ends, ends.SelectMany(e => Enumerable.Repeat(e - Ms, 260)), 0, 10_000 * Ms, Tick, 1_000);
+        Assert.Equal("1 sliding windows of 4 ticks released more than 1000 (largest 1040)", high.Failure);
+    }
+
+    [Fact]
+    public void Late_ticks_are_counted_only_inside_the_window_and_the_first_tick_has_no_tick_before_it()
+    {
+        // 0.25 s ticks; the tick ending at 1.5 s is 0.5 s after the one before (late), the one at -1 s is outside.
+        long[] ends = [-1_000 * Ms, 250 * Ms, 500 * Ms, 1_000 * Ms, 1_500 * Ms, 1_750 * Ms];
+
+        var verdict = CampaignTickSeconds.Judge(ends, [], 0, 10_000 * Ms, Tick, 1_000);
+
+        // 250 follows -1000 (late, but -1000 is outside and 250 is inside: counted), 1000 and 1500 follow 0.5 s gaps.
+        Assert.Equal(3, verdict.Late);
+        Assert.Equal(5, verdict.Judged.Length);
+    }
 }

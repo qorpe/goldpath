@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Goldpath.Tests.Integration;
 
 /// <summary>
@@ -121,4 +123,69 @@ internal static class CampaignTickSeconds
 
         return above;
     }
+
+    /// <summary>
+    /// S-FLEET-02a's whole verdict over one measurement window, from the bench's raw feeds: the ticks that ENDED in
+    /// [<paramref name="from"/>, <paramref name="to"/>), what each released, their seconds of ticks, and how many ended
+    /// more than 1.5 ticks after the tick before (reported, not judged). Every input may be empty — an unwired
+    /// <c>Ticked</c> feed must reach <see cref="TickVerdict.Failure"/>'s "no whole second of ticks", never an exception
+    /// thrown on the way to it.
+    /// </summary>
+    public static TickVerdict Judge(IEnumerable<long> tickEnds, IEnumerable<long> sends, long from, long to, TimeSpan tick, long tps)
+    {
+        var ticksPerSecond = TicksPerSecond(tick);
+        var ends = tickEnds.Order().ToArray();
+        var perTick = PerTick(ends, sends);
+        var judged = new List<long>();
+        var late = 0;
+        for (var i = 0; i < ends.Length; i++)
+        {
+            if (ends[i] < from || ends[i] >= to)
+            {
+                continue;
+            }
+
+            judged.Add(perTick[i]);
+            if (i > 0 && ends[i] - ends[i - 1] > tick.Ticks * 3 / 2)
+            {
+                late++;
+            }
+        }
+
+        var seconds = Seconds(judged, ticksPerSecond);
+        return new TickVerdict(
+            ticksPerSecond,
+            judged.ToArray(),
+            seconds,
+            seconds.Count(n => Math.Abs(n - tps) <= tps * 0.05),
+            WindowsAbove(judged, ticksPerSecond, tps),
+            MaxWindow(judged, ticksPerSecond),
+            late,
+            tps);
+    }
+}
+
+/// <summary>What <see cref="CampaignTickSeconds.Judge"/> found over one measurement window.</summary>
+/// <param name="TicksPerSecond">How many ticks one second of ticks holds.</param>
+/// <param name="Judged">What each tick that ended in the window released, in tick order.</param>
+/// <param name="Seconds">The judged seconds of ticks (a trailing part second dropped).</param>
+/// <param name="WithinBand">How many of <paramref name="Seconds"/> were within ±5% of the configured rate.</param>
+/// <param name="Above">How many sliding windows of one second of ticks released more than the configured rate.</param>
+/// <param name="Largest">The largest release over any one second of ticks.</param>
+/// <param name="Late">Judged ticks that ended more than 1.5 ticks after the one before (reported, not judged).</param>
+/// <param name="Tps">The configured rate.</param>
+internal sealed record TickVerdict(
+    int TicksPerSecond, long[] Judged, long[] Seconds, int WithinBand, int Above, long Largest, int Late, long Tps)
+{
+    /// <summary>
+    /// Why S-FLEET-02a's thresholds are not met, or <see langword="null"/> when they are: at least one whole second of
+    /// ticks, at least 95% of them within ±5%, and no window above the ceiling — checked in that order, fail-closed.
+    /// </summary>
+    public string? Failure =>
+        Seconds.Length == 0 ? "no whole second of ticks ended inside the measurement window"
+        : WithinBand < Seconds.Length * 0.95
+            ? string.Create(CultureInfo.InvariantCulture, $"only {WithinBand}/{Seconds.Length} seconds of ticks were within ±5% of {Tps} TPS")
+        : Above > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{Above} sliding windows of {TicksPerSecond} ticks released more than {Tps} (largest {Largest})")
+        : null;
 }

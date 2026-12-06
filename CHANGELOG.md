@@ -981,7 +981,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   above" is checked over every run of that many ticks, sliding. The wall-clock seconds are still printed and are not
   judged. On the overnight sandbox the 15-minute run is green as defined: 676/676 within ±5%, 0 above, exactly-once
   over 666,000. The leader's cadence is not covered: 2,705 of 3,600 ticks ended, a wall-clock mean of 751.4/s.
-  Open-threads T67 keeps that, and T82 the same reading for S-FLEET-02.
+  Open-threads T67 keeps that, and T82 the same reading for S-FLEET-02. The verdict is one pure function, proven without a
+  container: a feed with no whole second of ticks, including an unwired `Ticked` event, fails with that reason rather than
+  passing or throwing on the way to it.
 - **The verbs that infer an app's provider refuse an Oracle app in words (#412).** `goldpath add feature`,
   `goldpath add worker` and `goldpath new service` read anything that was not PostgreSQL as SQL Server (or the
   reverse), so on an app generated with `--db oracle` they would have written another provider's code into it. They

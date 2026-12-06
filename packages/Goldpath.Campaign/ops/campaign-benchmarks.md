@@ -209,8 +209,10 @@ not a wall-clock second. The bench now judges that:
 - **None above:** no run of four consecutive ticks releases more than 1000. The window slides, so a burst that
   straddles two judged groups is still seen.
 
-The arithmetic is `CampaignTickSeconds` and is proven without a container (`CampaignTickSecondsTests`, 15 facts). The
-wall-clock seconds are still printed, and marked as not judged.
+The arithmetic, the verdict included, is `CampaignTickSeconds.Judge` and is proven without a container
+(`CampaignTickSecondsTests`, 25 cases). An empty or short feed, such as an unwired `Ticked` event, fails closed with
+"no whole second of ticks ended inside the measurement window" rather than passing or throwing. The wall-clock seconds
+are still printed, and marked as not judged.
 
 **Profile:** the overnight agent's cloud sandbox, Linux x64, 4 logical CPUs / 15 GB, Docker Engine 29, everything
 co-located. It is the same profile as the 2026-11-10 runs above. The 15-minute run had nothing else running beside it,

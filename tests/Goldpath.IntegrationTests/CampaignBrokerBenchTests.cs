@@ -126,20 +126,8 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         // late tick followed at once by the next puts more ticks into one wall-clock second than that. Each send is the
         // pacer's tick (a tick awaits its batch before it ends); the judged ticks are those that ENDED in the window.
         // The wall-clock seconds above stay in the report, so the host's lateness is still visible.
-        var ticksPerSecond = CampaignTickSeconds.TicksPerSecond(_rig.LeaderTick);
-        var allEnds = _rig.TickEnds.Order().ToArray();
-        var allPerTick = CampaignTickSeconds.PerTick(allEnds, _rig.Clock.SendTicks);
-        var judged = Enumerable.Range(0, allEnds.Length)
-            .Where(i => allEnds[i] >= measureFrom.UtcTicks && allEnds[i] < measureTo.UtcTicks)
-            .Select(i => allPerTick[i])
-            .ToArray();
-        var tickSeconds = CampaignTickSeconds.Seconds(judged, ticksPerSecond);
-        var tickSorted = tickSeconds.Order().ToArray();
-        var tickWithinBand = tickSeconds.Count(n => Math.Abs(n - Tps) <= Tps * 0.05);
-        var tickAbove = CampaignTickSeconds.WindowsAbove(judged, ticksPerSecond, Tps);
-        var lateTicks = Enumerable.Range(1, allEnds.Length - 1)
-            .Count(i => allEnds[i] >= measureFrom.UtcTicks && allEnds[i] < measureTo.UtcTicks
-                && allEnds[i] - allEnds[i - 1] > _rig.LeaderTick.Ticks * 3 / 2);
+        var verdict = CampaignTickSeconds.Judge(_rig.TickEnds, _rig.Clock.SendTicks, measureFrom.UtcTicks, measureTo.UtcTicks, _rig.LeaderTick, Tps);
+        var tickSorted = verdict.Seconds.Order().ToArray();
         var executions = CampaignReleaseRig.SimulatedTarget.Executions;
         var queued = Query(db => db.Set<GoldpathCampaignItem>().AsNoTracking()
             .LongCount(i => i.CampaignId == campaignId && i.State == GoldpathCampaignItemState.Released));
@@ -152,7 +140,7 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"BENCH-CAMPAIGN broker: wall-clock windows within ±5%: {withinBand}/{Seconds} = {100.0 * withinBand / Seconds:F1}%; above the ceiling: {above}; empty: {empty} (reported, not judged)"));
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"BENCH-CAMPAIGN broker: seconds of ticks (the verdict; {ticksPerSecond} ticks of {_rig.LeaderTick.TotalMilliseconds:F0} ms): {judged.Length} ticks ended in the window, {lateTicks} of them more than 1.5 ticks after the one before; {tickSeconds.Length} seconds of ticks, p50 {(tickSorted.Length == 0 ? 0 : CampaignFleet02Verdict.Percentile(tickSorted, 0.50))} min {(tickSorted.Length == 0 ? 0 : tickSorted[0])} max {(tickSorted.Length == 0 ? 0 : tickSorted[^1])}; within ±5%: {tickWithinBand}/{tickSeconds.Length} = {(tickSeconds.Length == 0 ? 0 : 100.0 * tickWithinBand / tickSeconds.Length):F1}%; sliding windows above the ceiling: {tickAbove} (largest {CampaignTickSeconds.MaxWindow(judged, ticksPerSecond)})"));
+            $"BENCH-CAMPAIGN broker: seconds of ticks (the verdict; {verdict.TicksPerSecond} ticks of {_rig.LeaderTick.TotalMilliseconds:F0} ms): {verdict.Judged.Length} ticks ended in the window, {verdict.Late} of them more than 1.5 ticks after the one before; {verdict.Seconds.Length} seconds of ticks, p50 {(tickSorted.Length == 0 ? 0 : CampaignFleet02Verdict.Percentile(tickSorted, 0.50))} min {(tickSorted.Length == 0 ? 0 : tickSorted[0])} max {(tickSorted.Length == 0 ? 0 : tickSorted[^1])}; within ±5%: {verdict.WithinBand}/{verdict.Seconds.Length} = {(verdict.Seconds.Length == 0 ? 0 : 100.0 * verdict.WithinBand / verdict.Seconds.Length):F1}%; sliding windows above the ceiling: {verdict.Above} (largest {verdict.Largest})"));
         _output.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"BENCH-CAMPAIGN broker: reconciliation sink {row.SucceededCount + row.FailedCount} (ok {row.SucceededCount}, failed {row.FailedCount}) / durable {durable} / handler executions {executions.Values.Sum()} over {executions.Count} targets, executed twice {twice}; released but never claimed at the pause {queued}; published in all {_rig.Clock.Ticks.Count}"));
 
@@ -162,10 +150,8 @@ public sealed class CampaignBrokerBenchTests : IAsyncLifetime
         Assert.Equal(0, twice);
 
         // S-FLEET-02a's thresholds, over seconds of ticks: at least 95% within ±5%, no window of consecutive ticks above.
-        Assert.True(tickSeconds.Length > 0, "no whole second of ticks ended inside the measurement window");
-        Assert.True(tickWithinBand >= tickSeconds.Length * 0.95,
-            string.Create(CultureInfo.InvariantCulture, $"only {tickWithinBand}/{tickSeconds.Length} seconds of ticks were within ±5% of {Tps} TPS"));
-        Assert.Equal(0, tickAbove);
+        // Fail-closed: no whole second of ticks (an unwired Ticked feed) is a failure with its own reason, not a pass.
+        Assert.True(verdict.Failure is null, verdict.Failure);
     }
 }
 
