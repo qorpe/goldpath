@@ -17,6 +17,11 @@
          MimeKit, MSBuild/Roslyn workspaces, Aspire SqlServer), MessagePack GHSA-qhrr-8q5h-9q3h
          (Aspire's StreamJsonRpc). Transitive only — pinned, never referenced for use. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <!-- Advisory lift (NU1903, published 2026-12-10): System.Text.Json GHSA-jhxf-6qff-p2jg + GHSA-mr7c-36pq-2g89 and
+         Microsoft.Bcl.Cryptography GHSA-jhxf-6qff-p2jg, vulnerable through 10.0.15. Transitive only — pinned, never
+         referenced for use; a pin applies only where the package is in the graph. -->
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="MessagePack" Version="2.5.307" />
     <!--#if (UseSqlServer) -->
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
