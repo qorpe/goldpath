@@ -19,6 +19,12 @@
   <ItemGroup>
     <!-- The cross-surface route-table test reads the verb floor's marker (admin-contract R4.1). -->
     <InternalsVisibleTo Include="Goldpath.IntegrationTests" />
+    <!-- #487 (T-APR-12; campaign RFC R3.7): the one admin-actor derivation every first-party admin surface uses. -->
+    <InternalsVisibleTo Include="Goldpath.Approvals" />
+    <InternalsVisibleTo Include="Goldpath.Archival" />
+    <InternalsVisibleTo Include="Goldpath.Bulk" />
+    <InternalsVisibleTo Include="Goldpath.Campaign" />
+    <InternalsVisibleTo Include="Goldpath.Jobs" />
   </ItemGroup>
 
   <ItemGroup>

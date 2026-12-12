@@ -13,7 +13,9 @@ binds to Mediant.
   read policy (`goldpath-ops-read` or `goldpath-ops`). Any other method also demands
   `goldpath-ops`, refused with a `403` envelope naming the role. Without a registered read
   policy, every route demands `goldpath-ops` as before. `exposeUnsecured` is a visible,
-  warning-logged opt-out.
+  warning-logged opt-out. On a secured surface a verb is also refused, with a `403` envelope naming the rule, when the
+  principal carries no id (no `NameIdentifier`, `sub` or name claim) or an id longer than 128 characters (#487). The
+  admin surfaces record and compare the actor as that id, derived the way Goldpath.Auth's `UserId` derives it.
 - **`AdminTenantScope`** — admin-contract revision R1: on a multi-tenant app every admin
   read/verb scopes to the ambient tenant; crossing the fence demands
   `GoldpathPolicies.OpsAllTenants` and is logged with the actor.
