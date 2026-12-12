@@ -1112,6 +1112,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   are closed here with that reason.
 
 ### Fixed
+- **The console smoke builds its test host once, before any readiness clock starts, and says why a host did not come up
+  (#621).** Scripts and CI only; no package change. `scripts/console-smoke.sh` started each of its three apps with
+  `dotnet run`, so the 60 s and 90 s readiness budgets covered the compile as well as the start, and the three raced to
+  build the same project: the 2026-12-04 nightly gave up on a host that was still initialising Quartz. The project is
+  now built once and each app starts with `--no-build`; `console-screenshots.sh` and the production smoke in
+  `validate-migrations.sh` do the same. The wait is one helper, `scripts/wait-host-ready.sh`, which reports
+  `ready after N s`, `exited (code C) after N s before it was ready` the moment the process is gone (a crash no longer
+  waits out the budget), or `timed out after N s, still running and not ready`, each failure with the log's tail.
+  The marker is matched as a literal string, and each caller empties its log before starting the host, so a marker a
+  previous run left cannot read as ready at 0 s. Its `--selftest` runs in `gates`, and it also sweeps `scripts/` for a
+  `dotnet run` that builds inside a readiness clock. The sweep is fail-closed rather than a list of background
+  spellings: a `dotnet run` without `--no-build` (before any `--`) is refused when its own line backgrounds anything,
+  or when its script backgrounds anything at all and the line is not marked `# foreground: <why>` — so a trailing
+  comment, `& PID=$!`, a multi-line `( … ) &` or a command held in a variable cannot slip past it, and the foreground
+  CLI calls in `validate-migrations.sh` now carry that marker. No smoke assertion changed.
 - **Restore is clean again: `System.Text.Json` and `Microsoft.Bcl.Cryptography` raised to 10.0.16 on net8.0 (#629).**
   GHSA-jhxf-6qff-p2jg (both) and GHSA-mr7c-36pq-2g89 (`System.Text.Json`), published 2026-12-10, mark 10.0.0–10.0.15
   vulnerable; with `NuGetAudit` on and warnings as errors, restore failed with NU1903 and every nightly and PR job that

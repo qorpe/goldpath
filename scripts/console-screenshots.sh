@@ -19,6 +19,8 @@ cleanup() {
   docker rm -f "$PG" "$MQ" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
+# shellcheck source=scripts/wait-host-ready.sh
+source "$ROOT/scripts/wait-host-ready.sh"
 
 echo "── the console dist"
 bash "$ROOT/scripts/build-console.sh" >/dev/null
@@ -33,12 +35,14 @@ for _ in $(seq 1 120); do docker exec "$PG" pg_isready -U postgres >/dev/null 2>
 for _ in $(seq 1 90); do docker exec "$MQ" rabbitmq-diagnostics -q check_port_connectivity >/dev/null 2>&1 && break; sleep 2; done
 
 echo "── the app (serving its own console)"
-dotnet run --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
+# Built first, so the readiness budget measures a host starting, not a compile (#621).
+dotnet build "$ROOT/tests/Goldpath.Jobs.TestHost" --nologo -v quiet
+: > /tmp/goldpath-shot-host.log   # emptied first: a marker an earlier run left would read as ready
+dotnet run --no-build --project "$ROOT/tests/Goldpath.Jobs.TestHost" -- \
   "Host=localhost;Port=55450;Database=smoke;Username=postgres;Password=smoke" \
   --console "$URL" --broker "amqp://guest:guest@localhost:55680" --fleet payments-eod > /tmp/goldpath-shot-host.log 2>&1 &
 HOST_PID=$!
-for _ in $(seq 1 120); do grep -q CONSOLEHOST-READY /tmp/goldpath-shot-host.log && break; sleep 1; done
-grep -q CONSOLEHOST-READY /tmp/goldpath-shot-host.log || { echo "the app never came up:"; tail -20 /tmp/goldpath-shot-host.log; exit 1; }
+wait_host_ready "the app" /tmp/goldpath-shot-host.log "$HOST_PID" 120 || exit 1
 
 echo "── something to show (a gate, a run, a campaign)"
 printf 'EndToEndId,Amount\nE2E-1,10.00\nE2E-2,20.00\nE2E-3,30.00,stray\n' > /tmp/goldpath-shot.csv
