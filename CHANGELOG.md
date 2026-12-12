@@ -28,13 +28,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   clean. Corpus `m9` now expects it and `m10` (`oracle` + `none`) expects nothing.
 - **The manifest schema accepts `features.distributedLocking.provider: oracle`** (additive), the provider the
   template's Oracle shape writes.
+- **Bulk's Oracle bench column: the 100k execute (G7 Oracle 8/12, #556; closes open-threads T68).** Measured once
+  #605's fix was on `main` (`672a63a`), on the same sandbox profile (4 CPUs, Debug, co-located), with two runs per
+  provider taken one after the other. The 100k-row execute with a no-op handler takes 66.8–76.1 s on Oracle
+  (1,315–1,496 rows/s) against 31.7–32.5 s on PostgreSQL (3,082–3,156 rows/s). The numbers and the profile are in
+  `packages/Goldpath.Bulk/ops/bulk-benchmarks.md`. Documentation only; no package change.
 - **Bulk's Oracle bench column: the 10k and the 1M-row intake (G7 Oracle 8/12, #556).** Measured on one machine (the
   overnight sandbox, 4 CPUs, Debug, `3403c2c`) beside PostgreSQL. The 10k intake takes 3.23 s on Oracle against
   1.84 s. The 1M-row intake validates at 11,981 rows/s against 20,485, with the same 990,049 valid, 9,951 invalid and
   9,951 duplicate findings. The numbers and their profile are in `packages/Goldpath.Bulk/ops/bulk-benchmarks.md`.
-  The 100k execute is not measured on either provider: on `main` it does not finish, because #587 made each row's
-  execution cost grow with the tracked entities ([#605](https://github.com/qorpe/goldpath/issues/605)). Open-threads
-  T68 now holds only that column. Documentation only; no package change.
+  The 100k execute was not measurable on either provider on `3403c2c`: it did not finish, because #587 made each
+  row's execution cost grow with the tracked entities ([#605](https://github.com/qorpe/goldpath/issues/605)). It was
+  measured once #605 was fixed (the entry above), which closed open-threads T68. Documentation only; no package change.
 - **Approvals' first benchmark table (G13 Part 1/4, #596).** `ApprovalsBenchTests` (Trait `Category=Bench`, real
   PostgreSQL, run alone in its own collection) measures the public engine on the EF store with 10,000 requests on a
   two-rung ladder: `RequestAsync` 9.5 s (≈1,049/s), `DecideAsync` through a two-signer quorum with four-eyes live
@@ -155,7 +160,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
     PostgreSQL's 1.5 s, and 8.3–9.2 ms of checkpoint per chunk against 7.6 ms.
   - **Bulk on Oracle was not measurable** when this landed: every upload over 2,000 bytes failed with ORA-01460, because
     `GoldpathBulkFileChunks.Data` was `RAW(2000)` on Oracle and the store writes 256 KB chunks. #559 fixed the column
-    (see Fixed), and open-threads T68 holds the Bulk column until it is measured.
+    (see Fixed), and open-threads T68 held the Bulk column until it was measured (closed 2026-11-28; see above).
 - **Locking on Oracle: the optional `Goldpath.Locking.Oracle` package (G7, slice O-4, #407; RFC goldpath-oracle
   §2.9).**
   - **API (additive):** `AddGoldpathOracleLocking<TBuilder>(configure)` in the new package, and
@@ -1110,6 +1115,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
 - **Approvals admin: four-eyes holds for a requester who filed under their `UserId` (#487).** On the approve and reject
   routes, the decider is now the same id an app files a request under, so self-approval answers `FourEyesViolation`.
   The Security entry below has the detail.
+- **Restore is clean again: `System.Text.Json` and `Microsoft.Bcl.Cryptography` raised to 10.0.16 on net8.0 (#629).**
+  GHSA-jhxf-6qff-p2jg (both) and GHSA-mr7c-36pq-2g89 (`System.Text.Json`), published 2026-12-10, mark 10.0.0–10.0.15
+  vulnerable; with `NuGetAudit` on and warnings as errors, restore failed with NU1903 and every nightly and PR job that
+  restores the solution was red. The net8.0 target of `Goldpath.Messaging`, `Goldpath.FileExchange`,
+  `Goldpath.Campaign` and `Goldpath.Approvals` now references `System.Text.Json` 10.0.16, and that of
+  `Goldpath.Notification`, `Goldpath.Locking.Oracle` and `Goldpath.Locking.SqlServer` references
+  `Microsoft.Bcl.Cryptography` 10.0.16, only to raise them to the patched line. The net10.0 dependency groups are
+  unchanged: net10.0 takes both from the shared framework. Both templates pin the two packages (transitive pinning), so a
+  generated app that meets them restores clean. No suppression: `NuGetAudit` stays on.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone
@@ -1194,7 +1208,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   (`ModelContractTests`). The Oracle store-type golden pinned `RAW(2000)`, which is how the wrong type passed: it now pins
   `BLOB`, and `BulkTests.A_file_larger_than_one_chunk_is_stored_and_read_back_byte_for_byte` (both lanes) stores a
   file of one full and one partial chunk and reads back the same SHA-256 and bytes. Bulk on Oracle has not shipped on a
-  train, so no adopter migration changes. Bulk's Oracle bench column is still to be measured (open-threads T68).
+  train, so no adopter migration changes. Bulk's Oracle bench column was then still to be measured (open-threads T68, closed 2026-11-28).
 - **Six Campaign pacer facts count ticks, not the runner's speed (#580).** Tests only; no package change.
   `AGlobalCeilingSwitchedOnMidSlice_StartsEmpty_NotInDebtForWhatWentOutWhileItWasOff` failed `main`'s `gates` twice,
   with 71 items against a bound of 70. The bound assumed a 1.5 s slice holds 75 ticks of 20 ms, but on the system clock
