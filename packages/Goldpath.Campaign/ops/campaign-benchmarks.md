@@ -192,7 +192,61 @@ system's, in one query a tick. `TickQueryCountTests` pins 8.
     This bench counts wall-clock seconds.
   - Before this change, the leader never released fast enough to show it.
   - Whether S-FLEET-02a's "zero windows above 1000" means wall-clock seconds, and so a smoother pacer, or seconds of
-    ticks, is the owner's question in open-threads T67.
+    ticks, was the owner's question in open-threads T67. The answer, on 2026-11-25, was seconds of ticks: see the next
+    section.
+
+## S-FLEET-02a over seconds of ticks (#285, 2026-12-05): the verdict is GREEN, and the cadence is not
+
+The owner answered T67's question on 2026-11-25 (#285): a window in S-FLEET-02a is a second **of ticks**, the
+`ceil(1 s / LeaderTick)` consecutive ticks that #292's burst rule is stated over (`BurstControlTests.MaxWindow`). It is
+not a wall-clock second. The bench now judges that:
+
+- The rig records each tick's end through the package's internal `Ticked` event (`CampaignReleaseRig.TickEnds`).
+- Each item send belongs to the first tick that ends at or after it. A tick awaits its whole batch before it ends.
+- The judged ticks are those that ended inside the 900-second window. Their releases are grouped four at a time,
+  because the default tick is 250 ms.
+- **In band:** at least 95% of those groups are within ±5% of 1000.
+- **None above:** no run of four consecutive ticks releases more than 1000. The window slides, so a burst that
+  straddles two judged groups is still seen.
+
+The arithmetic, the verdict included, is `CampaignTickSeconds.Judge` and is proven without a container
+(`CampaignTickSecondsTests`, 25 cases). An empty or short feed, such as an unwired `Ticked` event, fails closed with
+"no whole second of ticks ended inside the measurement window" rather than passing or throwing. The wall-clock seconds
+are still printed, and marked as not judged.
+
+**Profile:** the overnight agent's cloud sandbox, Linux x64, 4 logical CPUs / 15 GB, Docker Engine 29, everything
+co-located. It is the same profile as the 2026-11-10 runs above. The 15-minute run had nothing else running beside it,
+apart from about a minute of shell gate self-tests (no build).
+**Run id: none.** These are local runs; CI does not run the broker bench.
+**Code:** `agent/285-tick-second-verdict` at `c3e40f9`, which is `main@e128d80` plus the verdict change. The package
+code is unchanged, apart from an `InternalsVisibleTo`.
+
+| Run | Wall-clock mean | Ticks that ended in the window | Seconds of ticks within ±5% | Sliding windows above 1000 (largest) | Wall-clock windows within ±5% / above 1000 (not judged) | Exactly-once |
+|---|---|---|---|---|---|---|
+| smoke, 120 s ¹ | 955.8/s | 459 of 480, 57 late | **114 / 114 = 100.0%** | **0** (1000) | 63 / 120 = 52.5% / 17 | 93,103 = 93,103 = 93,103, 0 twice |
+| broker, 900 s | **751.4/s** | **2,705 of 3,600, 786 late** | **676 / 676 = 100.0%** | **0** (1000) | 314 / 900 = 34.9% / 36 | 666,000 = 666,000 = 666,000, 0 twice |
+
+¹ Three console-smoke hosts left running by an earlier local run shared the CPUs with the smoke. The 15-minute run was
+taken after they were stopped. "Late" means more than 1.5 ticks after the tick before it.
+
+### Reading the numbers
+
+- **S-FLEET-02a is green as defined.**
+  - Every tick that ended in the window released exactly its 250.
+  - No four consecutive ticks released more than 1000.
+  - Exactly-once held over 666,000 items.
+- **The leader does not keep its cadence on this profile.**
+  - 900 seconds should hold 3,600 ticks of 250 ms. Only 2,705 ended, and 786 of them came more than 375 ms after the
+    one before.
+  - In wall-clock time the leader therefore released 751.4/s, against 809.0/s on 2026-11-10 with the same code path.
+    The release path is the same code. Two runs on a shared sandbox cannot say whether that gap is the host or noise.
+- **What the new verdict does not see.** Seconds of ticks are blind to a tick that runs late. Each tick releases its
+  share whenever it runs. So this green says that **the pacer's arithmetic holds at 1000 TPS**. It does not say that
+  one leader sustains 1000 items a second in wall-clock time on this host.
+  - Whether S-FLEET-02a should also bound the cadence (for example, a wall-clock mean of at least 95% of `Tps`) is a
+    threshold, so it is the owner's (open-threads T67).
+  - So is the run that tells the profile from the code: the consumers on their own host, meaning the CI reference
+    profile or the owner's Lima VM.
 
 ## Oracle column (G7 Oracle 8/12 Part 2/2, #557): 2026-11-12
 

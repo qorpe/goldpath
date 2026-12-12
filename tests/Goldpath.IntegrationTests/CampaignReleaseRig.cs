@@ -35,6 +35,17 @@ internal sealed class CampaignReleaseRig : IAsyncDisposable
     /// <summary>Every item message's publish instant, in UTC ticks.</summary>
     public ReleaseClock Clock { get; } = new();
 
+    /// <summary>
+    /// The end instant of every pacer tick, in UTC ticks, from the package's <c>Ticked</c> event: S-FLEET-02a's windows
+    /// are seconds OF TICKS (#285, owner decision 2026-11-25), so the bench must know where each tick ended. The event is
+    /// process-wide, so it counts every campaign host's ticks; the release benches run alone in their own non-parallel
+    /// collections, with this rig's host the only one.
+    /// </summary>
+    public ConcurrentQueue<long> TickEnds { get; } = new();
+
+    /// <summary>The configured tick (the package default unless a bench sets it).</summary>
+    public TimeSpan LeaderTick => App.Services.GetRequiredService<GoldpathCampaignOptions>().LeaderTick;
+
     /// <summary>The running host.</summary>
     public WebApplication App => _app ?? throw new InvalidOperationException("The rig has not started.");
 
@@ -92,12 +103,14 @@ internal sealed class CampaignReleaseRig : IAsyncDisposable
         });
         _app = builder.Build();
         _app.Services.GetRequiredService<IBus>().ConnectPublishObserver(Clock);
+        GoldpathCampaignMetrics.Ticked += OnTicked;
         await _app.StartAsync();
     }
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        GoldpathCampaignMetrics.Ticked -= OnTicked;
         if (_app is not null)
         {
             await _app.StopAsync();
@@ -107,6 +120,8 @@ internal sealed class CampaignReleaseRig : IAsyncDisposable
         QuartzProcessGlobals.Pin();
         await Task.WhenAll(_postgres.DisposeAsync().AsTask(), _rabbit.DisposeAsync().AsTask());
     }
+
+    private void OnTicked() => TickEnds.Enqueue(DateTimeOffset.UtcNow.UtcTicks);
 
     /// <summary>Runs one query in its own scope.</summary>
     public T Query<T>(Func<CampaignTests.CampDb, T> query)

@@ -120,4 +120,4 @@ if [ "${1:-all}" = fleet02 ]; then
   exit "$STATUS"
 fi
 dotnet test tests/Goldpath.IntegrationTests --nologo --filter "$FILTER" --logger "console;verbosity=detailed" \
-  | grep -E "BENCH-CAMPAIGN|^(Passed|Failed)!|^\s+(Passed|Failed) Goldpath|Assert\.|windows were within|within 3 minutes|did not drain"
+  | grep -E "BENCH-CAMPAIGN|^(Passed|Failed)!|^\s+(Passed|Failed) Goldpath|Assert\.|windows were within|seconds of ticks were within|no whole second of ticks|ticks released more than|within 3 minutes|did not drain"
