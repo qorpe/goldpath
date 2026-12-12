@@ -1112,6 +1112,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   are closed here with that reason.
 
 ### Fixed
+- **Restore is clean again: `System.Text.Json` and `Microsoft.Bcl.Cryptography` raised to 10.0.16 on net8.0 (#629).**
+  GHSA-jhxf-6qff-p2jg (both) and GHSA-mr7c-36pq-2g89 (`System.Text.Json`), published 2026-12-10, mark 10.0.0–10.0.15
+  vulnerable; with `NuGetAudit` on and warnings as errors, restore failed with NU1903 and every nightly and PR job that
+  restores the solution was red. The net8.0 target of `Goldpath.Messaging`, `Goldpath.FileExchange`,
+  `Goldpath.Campaign` and `Goldpath.Approvals` now references `System.Text.Json` 10.0.16, and that of
+  `Goldpath.Notification`, `Goldpath.Locking.Oracle` and `Goldpath.Locking.SqlServer` references
+  `Microsoft.Bcl.Cryptography` 10.0.16, only to raise them to the patched line. The net10.0 dependency groups are
+  unchanged: net10.0 takes both from the shared framework. Both templates pin the two packages (transitive pinning), so a
+  generated app that meets them restores clean. No suppression: `NuGetAudit` stays on.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone
