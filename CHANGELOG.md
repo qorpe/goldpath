@@ -40,6 +40,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   The 100k execute was not measurable on either provider on `3403c2c`: it did not finish, because #587 made each
   row's execution cost grow with the tracked entities ([#605](https://github.com/qorpe/goldpath/issues/605)). It was
   measured once #605 was fixed (the entry above), which closed open-threads T68. Documentation only; no package change.
+- **FileExchange's first benchmark table (G13 Part 2/4, #632).** `FileExchangeBenchTests` (Trait `Category=Bench`,
+  real PostgreSQL, run alone in its own collection) measures the public rail engine on the EF ledger with one declared
+  rail and 10,000-row files: a clean file 32.5 s (≈307 rows/s), its replay 11.7 s with 0 applied and every row skipped
+  as a duplicate, a file with 1% quarantined 34.1 s (the batch continued past every quarantined row), and its
+  reprocess after the fix 11.6 s, retrying only the 100 quarantined rows and leaving the quarantine depth at 0. The
+  numbers, the profile (a 4-vCPU development sandbox, not CI) and how to read them are in
+  `packages/Goldpath.FileExchange/ops/fileexchange-benchmarks.md`; no budget is declared, so none is asserted.
+  `scripts/bench-fileexchange.sh` refuses a run that printed no line for one of the four proofs. The monthly
+  `bench.yml` picks the class up unchanged. Documentation and a test class only; no package change.
 - **Approvals' first benchmark table (G13 Part 1/4, #596).** `ApprovalsBenchTests` (Trait `Category=Bench`, real
   PostgreSQL, run alone in its own collection) measures the public engine on the EF store with 10,000 requests on a
   two-rung ladder: `RequestAsync` 9.5 s (≈1,049/s), `DecideAsync` through a two-signer quorum with four-eyes live
