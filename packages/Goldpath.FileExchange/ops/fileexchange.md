@@ -44,6 +44,10 @@ The in-memory ledger loses state on restart — tests and single-node demos only
 database-backed `IGoldpathFileLedger` before production; the idempotency guarantee is
 only as durable as the ledger under it.
 
+## Measured performance
+Clean-file, replay, quarantine and reprocess numbers on PostgreSQL, with the profile, the command and how to read
+them: [fileexchange-benchmarks.md](fileexchange-benchmarks.md) (`scripts/bench-fileexchange.sh`).
+
 ## Alerts (the thresholds this module is worth waking someone for)
 
 Written 2026-09-05: the runbook told an operator what to DO and never what should page
