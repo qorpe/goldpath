@@ -8,7 +8,16 @@
 # retires. Copying them across verbatim makes the analyzer refuse the whole ledger
 # (RS0024: "the shipped API file can't have removed members") — found on the preview.5
 # roll, the first train in which a shipped signature actually changed.
+#
+# Once GA gate G4 is armed (scripts/api-freeze-gate.sh, from the 1.0.0-rc.1 release PR), the roll
+# refuses a `*REMOVED*` line that names a frozen line BEFORE it touches any ledger, and appends the
+# train's additions to the freeze baseline, raising its floor. Unarmed, both steps are no-ops.
 set -euo pipefail
+
+freeze_gate="$(dirname "$0")/api-freeze-gate.sh"
+"$freeze_gate" --refuse-removals
+additions=$(mktemp)
+trap 'rm -f "$additions"' EXIT
 
 rolled=0
 removed=0
@@ -32,6 +41,7 @@ while IFS= read -r unshipped; do
     entries=$(grep -v '^#nullable' "$unshipped" | grep -v '^\*REMOVED\*' | grep -v '^[[:space:]]*$' || true)
     if [ -n "$entries" ]; then
         printf '%s\n' "$entries" >> "$shipped"
+        printf '%s\n' "$entries" | sed "s#^#$shipped | #" >> "$additions"
         rolled=$((rolled + $(printf '%s\n' "$entries" | wc -l | tr -d ' ')))
     fi
 
@@ -39,3 +49,4 @@ while IFS= read -r unshipped; do
 done < <(find packages -name "PublicAPI.Unshipped.txt" -not -path "*/obj/*" -not -path "*/bin/*" | sort)
 
 echo "rolled $rolled entries into the Shipped ledgers ($removed retired)"
+"$freeze_gate" --extend "$additions"
