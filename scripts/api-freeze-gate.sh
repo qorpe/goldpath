@@ -11,9 +11,17 @@
 #   - a baseline line missing from its package's PublicAPI.Shipped.txt (a removal or a signature
 #     change: a rename is a removal plus an addition), the Shipped file itself gone included;
 #   - a `*REMOVED*` line in a PublicAPI.Unshipped.txt naming a baseline line of its sibling Shipped file;
-#   - a baseline holding fewer lines than its floor, a line held twice, a line not in `path | line`
-#     form or a path that is not a PublicAPI.Shipped.txt (an edited baseline is refused, not read
-#     around).
+#   - a baseline holding fewer lines than its floor, a line held twice or a line not in `path | line`
+#     form;
+#   - a baseline path that is not one of the ledgers the gate itself enumerates: a PublicAPI.Shipped.txt
+#     under packages/, outside bin/obj, with a *.csproj beside it, spelled in its own normal form (no
+#     `..`, `.` or empty segment, no backslash, no surrounding space). A copied ledger is not a ledger,
+#     so a line cannot be re-pointed at a copy and then deleted from the real one. It is an allow-list:
+#     whatever spelling or location is not a real package's ledger is refused, named or not.
+# What ONE tree cannot tell from a smaller or different baseline — a floor lowered together with the
+# lines it held, or a line re-pointed at another real package's ledger (a whole package copied, its
+# project included) — needs the base branch's baseline compared `path | line` verbatim: #401 Part 2/2
+# (open-threads T83).
 # Lines are compared after stripping ONE optional leading `[ID]` prefix on both sides — the same
 # strip as scripts/api-review-gate.sh — so marking a member experimental is not a removal.
 #
@@ -33,7 +41,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 - "$@" <<'PY'
-import os, re, shutil, subprocess, sys, tempfile
+import os, posixpath, re, shutil, subprocess, sys, tempfile
 
 BASELINE = "scripts/api-freeze-gate.baseline.txt"
 FLOOR = re.compile(r"^# floor: (\d+)$")
@@ -61,6 +69,23 @@ def shipped_files(root):
     return ledger_files(root, "PublicAPI.Shipped.txt")
 
 
+def is_package_ledger(root, path):
+    """A real package's Shipped ledger: a *.csproj beside it."""
+    return any(name.endswith(".csproj") for name in os.listdir(os.path.dirname(os.path.join(root, path))))
+
+
+def ledgers(root):
+    """The only paths a baseline line may name: the Shipped ledgers the gate enumerates, each a real package's."""
+    return {path for path in shipped_files(root) if is_package_ledger(root, path)}
+
+
+def normal_path(path):
+    """True when `path` is spelled in its own normal form: the same text as its normpath, segment by segment."""
+    segments = path.split("/")
+    return (path == path.strip() and "\\" not in path and posixpath.normpath(path) == path
+            and not any(segment in ("", ".", "..") for segment in segments))
+
+
 def ledger(root, path):
     """A ledger's entries: every line but the `#nullable` header and blank lines."""
     full = os.path.join(root, path)
@@ -85,8 +110,10 @@ def read_baseline(root):
             if not line.strip() or line.startswith("#"):
                 continue
             path, sep, entry = line.partition(" | ")
-            if not sep or not entry or not path.startswith("packages/") or not path.endswith("/PublicAPI.Shipped.txt"):
-                problems.append(f"{BASELINE}:{number} is not `packages/…/PublicAPI.Shipped.txt | line`: {line}")
+            if not sep or not entry or not normal_path(path) or not path.startswith("packages/") \
+                    or not path.endswith("/PublicAPI.Shipped.txt"):
+                problems.append(f"{BASELINE}:{number} is not `packages/…/PublicAPI.Shipped.txt | line`, "
+                                f"its path in normal form: {line}")
                 continue
             entries.append((path, entry))
     return floor, entries, problems
@@ -123,12 +150,16 @@ def check(root):
             findings.append(f"the baseline holds a line twice ({path}): {entry}")
         seen.add((path, bare(entry)))
 
+    known = ledgers(root)
     shipped = {}
     for path, entry in entries:
         if path not in shipped:
-            lines = ledger(root, path)
+            lines = ledger(root, path) if path in known else None
             shipped[path] = None if lines is None else {bare(line) for line in lines}
-        if shipped[path] is None:
+        if shipped[path] is None and os.path.lexists(os.path.join(root, path)):
+            findings.append(f"{path} is not a package's PublicAPI.Shipped.txt (no project beside it, or outside "
+                            f"the ledgers the gate enumerates): a baseline line cannot be re-pointed: {entry}")
+        elif shipped[path] is None:
             findings.append(f"{path} is gone, and the baseline freezes its lines: {entry}")
         elif bare(entry) not in shipped[path]:
             findings.append(f"{path} no longer ships a frozen line (removed, or its signature changed): {entry}")
@@ -172,6 +203,12 @@ def arm(root):
         print("api-freeze-gate: refusing to arm — run scripts/roll-shipped.sh first; pending entries in:",
               *pending, sep="\n  - ")
         return 1
+    known = ledgers(root)
+    strays = [path for path in shipped_files(root) if path not in known]
+    if strays:
+        print("api-freeze-gate: refusing to arm — a PublicAPI.Shipped.txt with no project beside it:",
+              *strays, sep="\n  - ")
+        return 1
     fresh = [(path, line) for path in shipped_files(root) for line in ledger(root, path)]
     write_baseline(root, fresh)
     print(f"api-freeze-gate: armed with {len(fresh)} line(s) from every PublicAPI.Shipped.txt; floor {len(fresh)}.")
@@ -201,6 +238,14 @@ def extend(root, additions_file):
         return 0
     with open(additions_file, encoding="utf-8") as f:
         additions = [tuple(raw.rstrip("\n").split(" | ", 1)) for raw in f if raw.strip()]
+    known = ledgers(root)
+    strays = [" | ".join(addition) for addition in additions if len(addition) != 2 or not addition[1]
+              or addition[0] not in known]
+    if strays:
+        # Refused before the baseline is written: a frozen line may only name a real package's ledger.
+        print("api-freeze-gate: refusing to freeze additions that name no package's PublicAPI.Shipped.txt:",
+              *strays, sep="\n  - ")
+        return 1
     present = {(path, bare(entry)) for path, entry in entries}
     added = [(path, entry) for path, entry in additions if (path, bare(entry)) not in present]
     # The floor rises by what was added and never falls: a baseline already short of it stays red.
@@ -220,7 +265,7 @@ def selftest():
         for base, dirs, names in os.walk("packages"):
             dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
             for name in names:
-                if name in ("PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt"):
+                if name in ("PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt") or name.endswith(".csproj"):
                     os.makedirs(os.path.join(tmp, base), exist_ok=True)
                     shutil.copy(os.path.join(base, name), os.path.join(tmp, base, name))
         os.makedirs(os.path.join(tmp, "scripts"))
@@ -281,6 +326,20 @@ def selftest():
     def malformed_line(root):
         append(root, BASELINE, "not a baseline line")
 
+    def repoint(target):
+        """Copies the first frozen line's ledger to `target`, re-points that baseline line at the copy, and deletes
+        the line from the real ledger: the floor and the count kept, so only the path rule can see it."""
+        def plant(root):
+            path, entry = first_frozen(root)
+            copy = os.path.normpath(os.path.join(root, target(path)))
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
+            shutil.copy(os.path.join(root, path), copy)
+            original = f"{path} | {entry}"
+            moved = f"{target(path)} | {entry}"
+            rewrite(root, BASELINE, lambda lines: [moved if l == original else l for l in lines])
+            rewrite(root, path, lambda lines: [l for l in lines if l != entry])
+        return plant
+
     planted = [
         ("a deleted Shipped line", delete_shipped_line),
         ("a changed signature", change_signature),
@@ -290,6 +349,14 @@ def selftest():
         ("a baseline line swapped for a duplicate, the count kept", swap_for_duplicate),
         ("a package's PublicAPI.Shipped.txt gone", delete_shipped_file),
         ("a malformed baseline line", malformed_line),
+        ("a baseline line re-pointed through `..` to a copied ledger, the real line deleted",
+         repoint(lambda path: "packages/../decoy/PublicAPI.Shipped.txt")),
+        ("a baseline line re-pointed to a copied ledger in a package with no project, the real line deleted",
+         repoint(lambda path: "packages/Decoy/PublicAPI.Shipped.txt")),
+        ("a baseline line re-pointed to a copied ledger under a package's obj/, the real line deleted",
+         repoint(lambda path: posixpath.dirname(path) + "/obj/PublicAPI.Shipped.txt")),
+        ("a baseline line re-pointed through a `./` segment to a copied ledger, the real line deleted",
+         repoint(lambda path: "packages/./Decoy/PublicAPI.Shipped.txt")),
     ]
 
     failures = []
@@ -364,6 +431,31 @@ def selftest():
         failures.append(f"the armed roll did not freeze its addition (floor {floor_before} -> {floor_after}): "
                         f"{result.stdout}{result.stderr}")
 
+    # Arming refuses a Shipped ledger with no project beside it rather than freezing a copy.
+    stray = scratch(arm_it=False)
+    if roll(stray).returncode != 0:
+        failures.append("the unarmed roll of the stray-ledger copy failed")
+    os.makedirs(os.path.join(stray, "packages", "Decoy"))
+    shutil.copy(os.path.join(stray, next(shipped_files(stray))), os.path.join(stray, "packages", "Decoy", "PublicAPI.Shipped.txt"))
+    stray_arm = subprocess.run(["bash", "scripts/api-freeze-gate.sh", "--arm"], cwd=stray, capture_output=True, text=True)
+    if stray_arm.returncode == 0 or armed(*read_baseline(stray)[:2]) or "no project beside it" not in stray_arm.stdout:
+        failures.append(f"arming over a ledger with no project beside it was not refused: {stray_arm.stdout}")
+    else:
+        print("api-freeze-gate selftest: red as it should be — arming over a ledger with no project beside it")
+
+    # --extend refuses an addition naming no package's ledger, and leaves the baseline as it was.
+    extended = scratch()
+    before = open(os.path.join(extended, BASELINE), encoding="utf-8").read()
+    additions = os.path.join(extended, "additions.txt")
+    with open(additions, "w", encoding="utf-8") as f:
+        f.write("packages/../decoy/PublicAPI.Shipped.txt | Goldpath.Selftest.Stray() -> void\n")
+    result = subprocess.run(["bash", "scripts/api-freeze-gate.sh", "--extend", additions], cwd=extended,
+                            capture_output=True, text=True)
+    if result.returncode == 0 or open(os.path.join(extended, BASELINE), encoding="utf-8").read() != before:
+        failures.append(f"--extend froze an addition naming no package's ledger: {result.stdout}")
+    else:
+        print("api-freeze-gate selftest: red as it should be — --extend with an addition naming no package's ledger")
+
     # The roll, unarmed: exactly as before — a removal is applied and nothing is frozen.
     unarmed = scratch(arm_it=False)
     path = next(shipped_files(unarmed))
@@ -374,7 +466,7 @@ def selftest():
             or check(unarmed) != (False, []):
         failures.append(f"the unarmed roll did not behave as before: {result.stdout}{result.stderr}")
 
-    for root in (clean, added, experimental, refused, grows, unarmed):
+    for root in (clean, added, experimental, refused, grows, unarmed, stray, extended):
         shutil.rmtree(root)
     if failures:
         print("api-freeze-gate selftest FAILED:")
