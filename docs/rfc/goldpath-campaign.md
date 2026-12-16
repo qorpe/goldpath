@@ -148,7 +148,11 @@ Reference profile, `scripts/bench-campaign.sh` → `ops/campaign-benchmarks.md`:
 - One leader at `Tps = 1000` on a real broker (S-FLEET-02a, measured 2026-11-10 after #285's batched publishing, the
   overnight sandbox, 4 CPUs, co-located): 969.2/s over a 2-minute smoke with 72.5% of one-second windows within ±5%,
   and 809.0/s over 15 minutes with 37.6% in band and 50 windows above 1000. The bar is ≥95% in band and none above,
-  so it is **not met on that profile**; exactly-once held over 724,500 items. Open-threads T67 holds the rest.
+  so it is **not met on that profile**; exactly-once held over 724,500 items.
+  Since the owner's 2026-11-25 answer (#285), a window is a second OF TICKS. Re-measured on 2026-12-05 on the same
+  profile, the run is **met as defined**: 676 of 676 seconds of ticks within ±5%, no four consecutive ticks above 1000,
+  and exactly-once over 666,000 items. The leader still ran late: 2,705 of 3,600 ticks in 900 s, a wall-clock mean of
+  751.4/s. A second of ticks does not bound that cadence. The cadence and the off-host run are open-threads T67.
 
 ## 7. Observability (shipped)
 
