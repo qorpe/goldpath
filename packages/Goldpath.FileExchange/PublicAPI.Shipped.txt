@@ -1,260 +1,260 @@
 #nullable enable
-Goldpath.GoldpathFileExchangeExtensions
-Goldpath.GoldpathFileExchangeOptions
-Goldpath.GoldpathFileExchangeOptions.AddRail<TRow>(string! name, System.Action<Goldpath.GoldpathFileRailBuilder<TRow>!>! configure) -> Goldpath.GoldpathFileExchangeOptions!
-Goldpath.GoldpathFileExchangeOptions.GoldpathFileExchangeOptions() -> void
-Goldpath.GoldpathFileExchangeOptions.Rails.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Goldpath.GoldpathFileRailDefinition!>!
-Goldpath.GoldpathFileIngested
-Goldpath.GoldpathFileIngested.File.get -> string!
-Goldpath.GoldpathFileIngested.File.init -> void
-Goldpath.GoldpathFileIngested.GoldpathFileIngested(string! Rail, string! File, int Processed, int SkippedAsDuplicate, int Quarantined) -> void
-Goldpath.GoldpathFileIngested.Processed.get -> int
-Goldpath.GoldpathFileIngested.Processed.init -> void
-Goldpath.GoldpathFileIngested.Quarantined.get -> int
-Goldpath.GoldpathFileIngested.Quarantined.init -> void
-Goldpath.GoldpathFileIngested.Rail.get -> string!
-Goldpath.GoldpathFileIngested.Rail.init -> void
-Goldpath.GoldpathFileIngested.SkippedAsDuplicate.get -> int
-Goldpath.GoldpathFileIngested.SkippedAsDuplicate.init -> void
-Goldpath.GoldpathFileRailBuilder<TRow>
-Goldpath.GoldpathFileRailBuilder<TRow>.Handle(System.Func<TRow, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handle) -> Goldpath.GoldpathFileRailBuilder<TRow>!
-Goldpath.GoldpathFileRailBuilder<TRow>.Header(int lines) -> Goldpath.GoldpathFileRailBuilder<TRow>!
-Goldpath.GoldpathFileRailBuilder<TRow>.ParseLine(System.Func<string!, TRow>! parse) -> Goldpath.GoldpathFileRailBuilder<TRow>!
-Goldpath.GoldpathFileRailBuilder<TRow>.ValidateFile(System.Func<System.Collections.Generic.IReadOnlyList<string!>!, string?>! validate) -> Goldpath.GoldpathFileRailBuilder<TRow>!
-Goldpath.GoldpathFileRailBuilder<TRow>.ValidateRow(System.Func<TRow, string?>! validate) -> Goldpath.GoldpathFileRailBuilder<TRow>!
-Goldpath.GoldpathFileRailDefinition
-Goldpath.GoldpathFileRailDefinition.HeaderLines.get -> int
-Goldpath.GoldpathFileRailDefinition.Name.get -> string!
-Goldpath.GoldpathFileRailEngine
-Goldpath.GoldpathFileRailEngine.GoldpathFileRailEngine(Goldpath.GoldpathFileExchangeOptions! options, Goldpath.IGoldpathFileLedger! ledger, Microsoft.Extensions.Logging.ILogger<Goldpath.GoldpathFileRailEngine!>! logger, Goldpath.IIntegrationEventPublisher? publisher = null) -> void
-Goldpath.GoldpathFileRailEngine.ProcessAsync(string! railName, string! file, System.Collections.Generic.IReadOnlyList<string!>! lines, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathFileRailResult!>!
-Goldpath.GoldpathFileRailResult
-Goldpath.GoldpathFileRailResult.File.get -> string!
-Goldpath.GoldpathFileRailResult.File.init -> void
-Goldpath.GoldpathFileRailResult.FileRejectedReason.get -> string?
-Goldpath.GoldpathFileRailResult.FileRejectedReason.init -> void
-Goldpath.GoldpathFileRailResult.GoldpathFileRailResult(string! Rail, string! File, string? FileRejectedReason, int Processed, int SkippedAsDuplicate, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>! Quarantined) -> void
-Goldpath.GoldpathFileRailResult.Processed.get -> int
-Goldpath.GoldpathFileRailResult.Processed.init -> void
-Goldpath.GoldpathFileRailResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!
-Goldpath.GoldpathFileRailResult.Quarantined.init -> void
-Goldpath.GoldpathFileRailResult.Rail.get -> string!
-Goldpath.GoldpathFileRailResult.Rail.init -> void
-Goldpath.GoldpathFileRailResult.SkippedAsDuplicate.get -> int
-Goldpath.GoldpathFileRailResult.SkippedAsDuplicate.init -> void
-Goldpath.GoldpathFileReceived
-Goldpath.GoldpathFileReceived.DataRows.get -> int
-Goldpath.GoldpathFileReceived.DataRows.init -> void
-Goldpath.GoldpathFileReceived.File.get -> string!
-Goldpath.GoldpathFileReceived.File.init -> void
-Goldpath.GoldpathFileReceived.GoldpathFileReceived(string! Rail, string! File, int DataRows) -> void
-Goldpath.GoldpathFileReceived.Rail.get -> string!
-Goldpath.GoldpathFileReceived.Rail.init -> void
-Goldpath.GoldpathFileRejected
-Goldpath.GoldpathFileRejected.File.get -> string!
-Goldpath.GoldpathFileRejected.File.init -> void
-Goldpath.GoldpathFileRejected.GoldpathFileRejected(string! Rail, string! File, string! Reason) -> void
-Goldpath.GoldpathFileRejected.Rail.get -> string!
-Goldpath.GoldpathFileRejected.Rail.init -> void
-Goldpath.GoldpathFileRejected.Reason.get -> string!
-Goldpath.GoldpathFileRejected.Reason.init -> void
-Goldpath.GoldpathInMemoryFileLedger
-Goldpath.GoldpathInMemoryFileLedger.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
-Goldpath.GoldpathInMemoryFileLedger.GoldpathInMemoryFileLedger() -> void
-Goldpath.GoldpathInMemoryFileLedger.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Goldpath.GoldpathInMemoryFileLedger.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryFileLedger.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryFileLedger.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryFileLedger.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathQuarantinedRow
-Goldpath.GoldpathQuarantinedRow.File.get -> string!
-Goldpath.GoldpathQuarantinedRow.File.init -> void
-Goldpath.GoldpathQuarantinedRow.GoldpathQuarantinedRow(string! Rail, string! File, int Line, string! Reason) -> void
-Goldpath.GoldpathQuarantinedRow.Line.get -> int
-Goldpath.GoldpathQuarantinedRow.Line.init -> void
-Goldpath.GoldpathQuarantinedRow.Rail.get -> string!
-Goldpath.GoldpathQuarantinedRow.Rail.init -> void
-Goldpath.GoldpathQuarantinedRow.Reason.get -> string!
-Goldpath.GoldpathQuarantinedRow.Reason.init -> void
-Goldpath.GoldpathRowsQuarantined
-Goldpath.GoldpathRowsQuarantined.Count.get -> int
-Goldpath.GoldpathRowsQuarantined.Count.init -> void
-Goldpath.GoldpathRowsQuarantined.File.get -> string!
-Goldpath.GoldpathRowsQuarantined.File.init -> void
-Goldpath.GoldpathRowsQuarantined.GoldpathRowsQuarantined(string! Rail, string! File, int Count) -> void
-Goldpath.GoldpathRowsQuarantined.Rail.get -> string!
-Goldpath.GoldpathRowsQuarantined.Rail.init -> void
-Goldpath.IGoldpathFileLedger
-Goldpath.IGoldpathFileLedger.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
-Goldpath.IGoldpathFileLedger.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Goldpath.IGoldpathFileLedger.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathFileLedger.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathFileLedger.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathFileLedger.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Goldpath.GoldpathFileExchangeExtensions.AddGoldpathFileExchange<TBuilder>(this TBuilder builder, System.Action<Goldpath.GoldpathFileExchangeOptions!>! configure) -> TBuilder
-Goldpath.GoldpathFileProcessedRow
-Goldpath.GoldpathFileProcessedRow.GoldpathFileProcessedRow() -> void
-Goldpath.GoldpathFileProcessedRow.Rail.get -> string!
-Goldpath.GoldpathFileProcessedRow.Rail.set -> void
-Goldpath.GoldpathFileProcessedRow.File.get -> string!
-Goldpath.GoldpathFileProcessedRow.File.set -> void
-Goldpath.GoldpathFileProcessedRow.Line.get -> int
-Goldpath.GoldpathFileProcessedRow.Line.set -> void
-Goldpath.GoldpathFileQuarantineRow
-Goldpath.GoldpathFileQuarantineRow.GoldpathFileQuarantineRow() -> void
-Goldpath.GoldpathFileQuarantineRow.Rail.get -> string!
-Goldpath.GoldpathFileQuarantineRow.Rail.set -> void
-Goldpath.GoldpathFileQuarantineRow.File.get -> string!
-Goldpath.GoldpathFileQuarantineRow.File.set -> void
-Goldpath.GoldpathFileQuarantineRow.Line.get -> int
-Goldpath.GoldpathFileQuarantineRow.Line.set -> void
-Goldpath.GoldpathFileQuarantineRow.Reason.get -> string!
-Goldpath.GoldpathFileQuarantineRow.Reason.set -> void
-Goldpath.GoldpathFileArchiveRow
-Goldpath.GoldpathFileArchiveRow.GoldpathFileArchiveRow() -> void
-Goldpath.GoldpathFileArchiveRow.Rail.get -> string!
-Goldpath.GoldpathFileArchiveRow.Rail.set -> void
-Goldpath.GoldpathFileArchiveRow.File.get -> string!
-Goldpath.GoldpathFileArchiveRow.File.set -> void
-Goldpath.GoldpathFileExchangeModelExtensions
-static Goldpath.GoldpathFileExchangeModelExtensions.AddGoldpathFileExchangeModel(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-Goldpath.GoldpathEfFileLedger<TContext>
-Goldpath.GoldpathEfFileLedger<TContext>.GoldpathEfFileLedger(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
-Goldpath.GoldpathEfFileLedger<TContext>.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Goldpath.GoldpathEfFileLedger<TContext>.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfFileLedger<TContext>.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfFileLedger<TContext>.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfFileLedger<TContext>.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
-Goldpath.GoldpathEfFileLedger<TContext>.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Goldpath.GoldpathFileExchangeExtensions.AddGoldpathFileExchange<TBuilder, TContext>(this TBuilder builder, System.Action<Goldpath.GoldpathFileExchangeOptions!>! configure) -> TBuilder
-Goldpath.GoldpathEfFileLedger<TContext>.GoldpathEfFileLedger(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.TimeProvider! clock) -> void
-Goldpath.GoldpathEfFileLedger<TContext>.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
-Goldpath.GoldpathEfFileLedger<TContext>.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
-Goldpath.GoldpathFileArchiveRow.ArchivedAt.get -> System.DateTimeOffset
-Goldpath.GoldpathFileArchiveRow.ArchivedAt.set -> void
-Goldpath.GoldpathFileQuarantineRow.QuarantinedAt.get -> System.DateTimeOffset
-Goldpath.GoldpathFileQuarantineRow.QuarantinedAt.set -> void
-Goldpath.GoldpathFileExchangeAdminEndpoints
-static Goldpath.GoldpathFileExchangeAdminEndpoints.MapGoldpathFileExchangeAdmin(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "/goldpath/admin/fileexchange", bool exposeUnsecured = false) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
-Goldpath.GoldpathFileExchangeAdminService
-Goldpath.GoldpathFileExchangeAdminService.GoldpathFileExchangeAdminService(Goldpath.GoldpathFileExchangeOptions! options, Goldpath.IGoldpathFileLedgerQueries! queries) -> void
-Goldpath.GoldpathFileExchangeAdminService.GetRailsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileRailInfo!>!>!
-Goldpath.GoldpathFileExchangeAdminService.GetFilesAsync(string![]? rail, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
-Goldpath.GoldpathFileExchangeAdminService.GetQuarantineAsync(string![]? rail, string![]? file, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
-Goldpath.GoldpathFileExchangeMetrics
-Goldpath.GoldpathFileInfo
-Goldpath.GoldpathFileInfo.GoldpathFileInfo(string! Rail, string! File, int ProcessedRows, int QuarantinedRows, bool Archived, System.DateTimeOffset? ArchivedAt) -> void
-Goldpath.GoldpathFileInfo.Rail.get -> string!
-Goldpath.GoldpathFileInfo.Rail.init -> void
-Goldpath.GoldpathFileInfo.File.get -> string!
-Goldpath.GoldpathFileInfo.File.init -> void
-Goldpath.GoldpathFileInfo.ProcessedRows.get -> int
-Goldpath.GoldpathFileInfo.ProcessedRows.init -> void
-Goldpath.GoldpathFileInfo.QuarantinedRows.get -> int
-Goldpath.GoldpathFileInfo.QuarantinedRows.init -> void
-Goldpath.GoldpathFileInfo.Archived.get -> bool
-Goldpath.GoldpathFileInfo.Archived.init -> void
-Goldpath.GoldpathFileInfo.ArchivedAt.get -> System.DateTimeOffset?
-Goldpath.GoldpathFileInfo.ArchivedAt.init -> void
-Goldpath.GoldpathFileQuarantineInfo
-Goldpath.GoldpathFileQuarantineInfo.GoldpathFileQuarantineInfo(string! Rail, string! File, int Line, string! Reason, System.DateTimeOffset QuarantinedAt) -> void
-Goldpath.GoldpathFileQuarantineInfo.Rail.get -> string!
-Goldpath.GoldpathFileQuarantineInfo.Rail.init -> void
-Goldpath.GoldpathFileQuarantineInfo.File.get -> string!
-Goldpath.GoldpathFileQuarantineInfo.File.init -> void
-Goldpath.GoldpathFileQuarantineInfo.Line.get -> int
-Goldpath.GoldpathFileQuarantineInfo.Line.init -> void
-Goldpath.GoldpathFileQuarantineInfo.Reason.get -> string!
-Goldpath.GoldpathFileQuarantineInfo.Reason.init -> void
-Goldpath.GoldpathFileQuarantineInfo.QuarantinedAt.get -> System.DateTimeOffset
-Goldpath.GoldpathFileQuarantineInfo.QuarantinedAt.init -> void
-Goldpath.GoldpathFileRailInfo
-Goldpath.GoldpathFileRailInfo.GoldpathFileRailInfo(string! Name, int HeaderLines, int FilesArchived, int QuarantineDepth, System.DateTimeOffset? LastArchivedAt) -> void
-Goldpath.GoldpathFileRailInfo.Name.get -> string!
-Goldpath.GoldpathFileRailInfo.Name.init -> void
-Goldpath.GoldpathFileRailInfo.HeaderLines.get -> int
-Goldpath.GoldpathFileRailInfo.HeaderLines.init -> void
-Goldpath.GoldpathFileRailInfo.FilesArchived.get -> int
-Goldpath.GoldpathFileRailInfo.FilesArchived.init -> void
-Goldpath.GoldpathFileRailInfo.QuarantineDepth.get -> int
-Goldpath.GoldpathFileRailInfo.QuarantineDepth.init -> void
-Goldpath.GoldpathFileRailInfo.LastArchivedAt.get -> System.DateTimeOffset?
-Goldpath.GoldpathFileRailInfo.LastArchivedAt.init -> void
-Goldpath.GoldpathInMemoryFileLedger.GoldpathInMemoryFileLedger(System.TimeProvider! clock) -> void
-Goldpath.GoldpathInMemoryFileLedger.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
-Goldpath.GoldpathInMemoryFileLedger.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
-Goldpath.IGoldpathFileLedgerQueries
-Goldpath.IGoldpathFileLedgerQueries.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
-Goldpath.IGoldpathFileLedgerQueries.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
-Goldpath.GoldpathFileInfo.<Clone>$() -> Goldpath.GoldpathFileInfo!
-Goldpath.GoldpathFileInfo.Deconstruct(out string! Rail, out string! File, out int ProcessedRows, out int QuarantinedRows, out bool Archived, out System.DateTimeOffset? ArchivedAt) -> void
-Goldpath.GoldpathFileInfo.Equals(Goldpath.GoldpathFileInfo? other) -> bool
-Goldpath.GoldpathFileIngested.<Clone>$() -> Goldpath.GoldpathFileIngested!
-Goldpath.GoldpathFileIngested.Deconstruct(out string! Rail, out string! File, out int Processed, out int SkippedAsDuplicate, out int Quarantined) -> void
-Goldpath.GoldpathFileIngested.Equals(Goldpath.GoldpathFileIngested? other) -> bool
-Goldpath.GoldpathFileQuarantineInfo.<Clone>$() -> Goldpath.GoldpathFileQuarantineInfo!
-Goldpath.GoldpathFileQuarantineInfo.Deconstruct(out string! Rail, out string! File, out int Line, out string! Reason, out System.DateTimeOffset QuarantinedAt) -> void
-Goldpath.GoldpathFileQuarantineInfo.Equals(Goldpath.GoldpathFileQuarantineInfo? other) -> bool
-Goldpath.GoldpathFileRailInfo.<Clone>$() -> Goldpath.GoldpathFileRailInfo!
-Goldpath.GoldpathFileRailInfo.Deconstruct(out string! Name, out int HeaderLines, out int FilesArchived, out int QuarantineDepth, out System.DateTimeOffset? LastArchivedAt) -> void
-Goldpath.GoldpathFileRailInfo.Equals(Goldpath.GoldpathFileRailInfo? other) -> bool
-Goldpath.GoldpathFileRailResult.<Clone>$() -> Goldpath.GoldpathFileRailResult!
-Goldpath.GoldpathFileRailResult.Deconstruct(out string! Rail, out string! File, out string? FileRejectedReason, out int Processed, out int SkippedAsDuplicate, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>! Quarantined) -> void
-Goldpath.GoldpathFileRailResult.Equals(Goldpath.GoldpathFileRailResult? other) -> bool
-Goldpath.GoldpathFileReceived.<Clone>$() -> Goldpath.GoldpathFileReceived!
-Goldpath.GoldpathFileReceived.Deconstruct(out string! Rail, out string! File, out int DataRows) -> void
-Goldpath.GoldpathFileReceived.Equals(Goldpath.GoldpathFileReceived? other) -> bool
-Goldpath.GoldpathFileRejected.<Clone>$() -> Goldpath.GoldpathFileRejected!
-Goldpath.GoldpathFileRejected.Deconstruct(out string! Rail, out string! File, out string! Reason) -> void
-Goldpath.GoldpathFileRejected.Equals(Goldpath.GoldpathFileRejected? other) -> bool
-Goldpath.GoldpathQuarantinedRow.<Clone>$() -> Goldpath.GoldpathQuarantinedRow!
-Goldpath.GoldpathQuarantinedRow.Deconstruct(out string! Rail, out string! File, out int Line, out string! Reason) -> void
-Goldpath.GoldpathQuarantinedRow.Equals(Goldpath.GoldpathQuarantinedRow? other) -> bool
-Goldpath.GoldpathRowsQuarantined.<Clone>$() -> Goldpath.GoldpathRowsQuarantined!
-Goldpath.GoldpathRowsQuarantined.Deconstruct(out string! Rail, out string! File, out int Count) -> void
-Goldpath.GoldpathRowsQuarantined.Equals(Goldpath.GoldpathRowsQuarantined? other) -> bool
-override Goldpath.GoldpathFileInfo.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileInfo.GetHashCode() -> int
-override Goldpath.GoldpathFileInfo.ToString() -> string!
-override Goldpath.GoldpathFileIngested.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileIngested.GetHashCode() -> int
-override Goldpath.GoldpathFileIngested.ToString() -> string!
-override Goldpath.GoldpathFileQuarantineInfo.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileQuarantineInfo.GetHashCode() -> int
-override Goldpath.GoldpathFileQuarantineInfo.ToString() -> string!
-override Goldpath.GoldpathFileRailInfo.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileRailInfo.GetHashCode() -> int
-override Goldpath.GoldpathFileRailInfo.ToString() -> string!
-override Goldpath.GoldpathFileRailResult.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileRailResult.GetHashCode() -> int
-override Goldpath.GoldpathFileRailResult.ToString() -> string!
-override Goldpath.GoldpathFileReceived.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileReceived.GetHashCode() -> int
-override Goldpath.GoldpathFileReceived.ToString() -> string!
-override Goldpath.GoldpathFileRejected.Equals(object? obj) -> bool
-override Goldpath.GoldpathFileRejected.GetHashCode() -> int
-override Goldpath.GoldpathFileRejected.ToString() -> string!
-override Goldpath.GoldpathQuarantinedRow.Equals(object? obj) -> bool
-override Goldpath.GoldpathQuarantinedRow.GetHashCode() -> int
-override Goldpath.GoldpathQuarantinedRow.ToString() -> string!
-override Goldpath.GoldpathRowsQuarantined.Equals(object? obj) -> bool
-override Goldpath.GoldpathRowsQuarantined.GetHashCode() -> int
-override Goldpath.GoldpathRowsQuarantined.ToString() -> string!
-static Goldpath.GoldpathFileInfo.operator !=(Goldpath.GoldpathFileInfo? left, Goldpath.GoldpathFileInfo? right) -> bool
-static Goldpath.GoldpathFileInfo.operator ==(Goldpath.GoldpathFileInfo? left, Goldpath.GoldpathFileInfo? right) -> bool
-static Goldpath.GoldpathFileIngested.operator !=(Goldpath.GoldpathFileIngested? left, Goldpath.GoldpathFileIngested? right) -> bool
-static Goldpath.GoldpathFileIngested.operator ==(Goldpath.GoldpathFileIngested? left, Goldpath.GoldpathFileIngested? right) -> bool
-static Goldpath.GoldpathFileQuarantineInfo.operator !=(Goldpath.GoldpathFileQuarantineInfo? left, Goldpath.GoldpathFileQuarantineInfo? right) -> bool
-static Goldpath.GoldpathFileQuarantineInfo.operator ==(Goldpath.GoldpathFileQuarantineInfo? left, Goldpath.GoldpathFileQuarantineInfo? right) -> bool
-static Goldpath.GoldpathFileRailInfo.operator !=(Goldpath.GoldpathFileRailInfo? left, Goldpath.GoldpathFileRailInfo? right) -> bool
-static Goldpath.GoldpathFileRailInfo.operator ==(Goldpath.GoldpathFileRailInfo? left, Goldpath.GoldpathFileRailInfo? right) -> bool
-static Goldpath.GoldpathFileRailResult.operator !=(Goldpath.GoldpathFileRailResult? left, Goldpath.GoldpathFileRailResult? right) -> bool
-static Goldpath.GoldpathFileRailResult.operator ==(Goldpath.GoldpathFileRailResult? left, Goldpath.GoldpathFileRailResult? right) -> bool
-static Goldpath.GoldpathFileReceived.operator !=(Goldpath.GoldpathFileReceived? left, Goldpath.GoldpathFileReceived? right) -> bool
-static Goldpath.GoldpathFileReceived.operator ==(Goldpath.GoldpathFileReceived? left, Goldpath.GoldpathFileReceived? right) -> bool
-static Goldpath.GoldpathFileRejected.operator !=(Goldpath.GoldpathFileRejected? left, Goldpath.GoldpathFileRejected? right) -> bool
-static Goldpath.GoldpathFileRejected.operator ==(Goldpath.GoldpathFileRejected? left, Goldpath.GoldpathFileRejected? right) -> bool
-static Goldpath.GoldpathQuarantinedRow.operator !=(Goldpath.GoldpathQuarantinedRow? left, Goldpath.GoldpathQuarantinedRow? right) -> bool
-static Goldpath.GoldpathQuarantinedRow.operator ==(Goldpath.GoldpathQuarantinedRow? left, Goldpath.GoldpathQuarantinedRow? right) -> bool
-static Goldpath.GoldpathRowsQuarantined.operator !=(Goldpath.GoldpathRowsQuarantined? left, Goldpath.GoldpathRowsQuarantined? right) -> bool
-static Goldpath.GoldpathRowsQuarantined.operator ==(Goldpath.GoldpathRowsQuarantined? left, Goldpath.GoldpathRowsQuarantined? right) -> bool
+[GPEXP002]Goldpath.GoldpathFileExchangeExtensions
+[GPEXP002]Goldpath.GoldpathFileExchangeOptions
+[GPEXP002]Goldpath.GoldpathFileExchangeOptions.AddRail<TRow>(string! name, System.Action<Goldpath.GoldpathFileRailBuilder<TRow>!>! configure) -> Goldpath.GoldpathFileExchangeOptions!
+[GPEXP002]Goldpath.GoldpathFileExchangeOptions.GoldpathFileExchangeOptions() -> void
+[GPEXP002]Goldpath.GoldpathFileExchangeOptions.Rails.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Goldpath.GoldpathFileRailDefinition!>!
+[GPEXP002]Goldpath.GoldpathFileIngested
+[GPEXP002]Goldpath.GoldpathFileIngested.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileIngested.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.GoldpathFileIngested(string! Rail, string! File, int Processed, int SkippedAsDuplicate, int Quarantined) -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.Processed.get -> int
+[GPEXP002]Goldpath.GoldpathFileIngested.Processed.init -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.Quarantined.get -> int
+[GPEXP002]Goldpath.GoldpathFileIngested.Quarantined.init -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileIngested.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.SkippedAsDuplicate.get -> int
+[GPEXP002]Goldpath.GoldpathFileIngested.SkippedAsDuplicate.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>.Handle(System.Func<TRow, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handle) -> Goldpath.GoldpathFileRailBuilder<TRow>!
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>.Header(int lines) -> Goldpath.GoldpathFileRailBuilder<TRow>!
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>.ParseLine(System.Func<string!, TRow>! parse) -> Goldpath.GoldpathFileRailBuilder<TRow>!
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>.ValidateFile(System.Func<System.Collections.Generic.IReadOnlyList<string!>!, string?>! validate) -> Goldpath.GoldpathFileRailBuilder<TRow>!
+[GPEXP002]Goldpath.GoldpathFileRailBuilder<TRow>.ValidateRow(System.Func<TRow, string?>! validate) -> Goldpath.GoldpathFileRailBuilder<TRow>!
+[GPEXP002]Goldpath.GoldpathFileRailDefinition
+[GPEXP002]Goldpath.GoldpathFileRailDefinition.HeaderLines.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailDefinition.Name.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRailEngine
+[GPEXP002]Goldpath.GoldpathFileRailEngine.GoldpathFileRailEngine(Goldpath.GoldpathFileExchangeOptions! options, Goldpath.IGoldpathFileLedger! ledger, Microsoft.Extensions.Logging.ILogger<Goldpath.GoldpathFileRailEngine!>! logger, Goldpath.IIntegrationEventPublisher? publisher = null) -> void
+[GPEXP002]Goldpath.GoldpathFileRailEngine.ProcessAsync(string! railName, string! file, System.Collections.Generic.IReadOnlyList<string!>! lines, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathFileRailResult!>!
+[GPEXP002]Goldpath.GoldpathFileRailResult
+[GPEXP002]Goldpath.GoldpathFileRailResult.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRailResult.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.FileRejectedReason.get -> string?
+[GPEXP002]Goldpath.GoldpathFileRailResult.FileRejectedReason.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.GoldpathFileRailResult(string! Rail, string! File, string? FileRejectedReason, int Processed, int SkippedAsDuplicate, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>! Quarantined) -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.Processed.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailResult.Processed.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!
+[GPEXP002]Goldpath.GoldpathFileRailResult.Quarantined.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRailResult.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.SkippedAsDuplicate.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailResult.SkippedAsDuplicate.init -> void
+[GPEXP002]Goldpath.GoldpathFileReceived
+[GPEXP002]Goldpath.GoldpathFileReceived.DataRows.get -> int
+[GPEXP002]Goldpath.GoldpathFileReceived.DataRows.init -> void
+[GPEXP002]Goldpath.GoldpathFileReceived.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileReceived.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileReceived.GoldpathFileReceived(string! Rail, string! File, int DataRows) -> void
+[GPEXP002]Goldpath.GoldpathFileReceived.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileReceived.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileRejected
+[GPEXP002]Goldpath.GoldpathFileRejected.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRejected.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileRejected.GoldpathFileRejected(string! Rail, string! File, string! Reason) -> void
+[GPEXP002]Goldpath.GoldpathFileRejected.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRejected.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileRejected.Reason.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRejected.Reason.init -> void
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.GoldpathInMemoryFileLedger() -> void
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathQuarantinedRow
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.File.get -> string!
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.File.init -> void
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.GoldpathQuarantinedRow(string! Rail, string! File, int Line, string! Reason) -> void
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Line.get -> int
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Line.init -> void
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Reason.get -> string!
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Reason.init -> void
+[GPEXP002]Goldpath.GoldpathRowsQuarantined
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Count.get -> int
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Count.init -> void
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.File.get -> string!
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.File.init -> void
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.GoldpathRowsQuarantined(string! Rail, string! File, int Count) -> void
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Rail.init -> void
+[GPEXP002]Goldpath.IGoldpathFileLedger
+[GPEXP002]Goldpath.IGoldpathFileLedger.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
+[GPEXP002]Goldpath.IGoldpathFileLedger.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+[GPEXP002]Goldpath.IGoldpathFileLedger.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.IGoldpathFileLedger.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.IGoldpathFileLedger.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.IGoldpathFileLedger.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]static Goldpath.GoldpathFileExchangeExtensions.AddGoldpathFileExchange<TBuilder>(this TBuilder builder, System.Action<Goldpath.GoldpathFileExchangeOptions!>! configure) -> TBuilder
+[GPEXP002]Goldpath.GoldpathFileProcessedRow
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.GoldpathFileProcessedRow() -> void
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.Rail.set -> void
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.File.set -> void
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.Line.get -> int
+[GPEXP002]Goldpath.GoldpathFileProcessedRow.Line.set -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.GoldpathFileQuarantineRow() -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Rail.set -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.File.set -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Line.get -> int
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Line.set -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Reason.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.Reason.set -> void
+[GPEXP002]Goldpath.GoldpathFileArchiveRow
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.GoldpathFileArchiveRow() -> void
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.Rail.set -> void
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.File.set -> void
+[GPEXP002]Goldpath.GoldpathFileExchangeModelExtensions
+[GPEXP002]static Goldpath.GoldpathFileExchangeModelExtensions.AddGoldpathFileExchangeModel(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.GoldpathEfFileLedger(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.IsProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.MarkProcessedAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.QuarantineAsync(string! rail, string! file, int line, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.ReleaseQuarantineAsync(string! rail, string! file, int line, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.GetQuarantineAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>!>!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.MarkArchivedAsync(string! rail, string! file, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP002]static Goldpath.GoldpathFileExchangeExtensions.AddGoldpathFileExchange<TBuilder, TContext>(this TBuilder builder, System.Action<Goldpath.GoldpathFileExchangeOptions!>! configure) -> TBuilder
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.GoldpathEfFileLedger(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.TimeProvider! clock) -> void
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
+[GPEXP002]Goldpath.GoldpathEfFileLedger<TContext>.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.ArchivedAt.get -> System.DateTimeOffset
+[GPEXP002]Goldpath.GoldpathFileArchiveRow.ArchivedAt.set -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.QuarantinedAt.get -> System.DateTimeOffset
+[GPEXP002]Goldpath.GoldpathFileQuarantineRow.QuarantinedAt.set -> void
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminEndpoints
+[GPEXP002]static Goldpath.GoldpathFileExchangeAdminEndpoints.MapGoldpathFileExchangeAdmin(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "/goldpath/admin/fileexchange", bool exposeUnsecured = false) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminService
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminService.GoldpathFileExchangeAdminService(Goldpath.GoldpathFileExchangeOptions! options, Goldpath.IGoldpathFileLedgerQueries! queries) -> void
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminService.GetRailsAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileRailInfo!>!>!
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminService.GetFilesAsync(string![]? rail, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
+[GPEXP002]Goldpath.GoldpathFileExchangeAdminService.GetQuarantineAsync(string![]? rail, string![]? file, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
+[GPEXP002]Goldpath.GoldpathFileExchangeMetrics
+[GPEXP002]Goldpath.GoldpathFileInfo
+[GPEXP002]Goldpath.GoldpathFileInfo.GoldpathFileInfo(string! Rail, string! File, int ProcessedRows, int QuarantinedRows, bool Archived, System.DateTimeOffset? ArchivedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileInfo.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileInfo.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.ProcessedRows.get -> int
+[GPEXP002]Goldpath.GoldpathFileInfo.ProcessedRows.init -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.QuarantinedRows.get -> int
+[GPEXP002]Goldpath.GoldpathFileInfo.QuarantinedRows.init -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.Archived.get -> bool
+[GPEXP002]Goldpath.GoldpathFileInfo.Archived.init -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.ArchivedAt.get -> System.DateTimeOffset?
+[GPEXP002]Goldpath.GoldpathFileInfo.ArchivedAt.init -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.GoldpathFileQuarantineInfo(string! Rail, string! File, int Line, string! Reason, System.DateTimeOffset QuarantinedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Rail.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Rail.init -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.File.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.File.init -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Line.get -> int
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Line.init -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Reason.get -> string!
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Reason.init -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.QuarantinedAt.get -> System.DateTimeOffset
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.QuarantinedAt.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo
+[GPEXP002]Goldpath.GoldpathFileRailInfo.GoldpathFileRailInfo(string! Name, int HeaderLines, int FilesArchived, int QuarantineDepth, System.DateTimeOffset? LastArchivedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.Name.get -> string!
+[GPEXP002]Goldpath.GoldpathFileRailInfo.Name.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.HeaderLines.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailInfo.HeaderLines.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.FilesArchived.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailInfo.FilesArchived.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.QuarantineDepth.get -> int
+[GPEXP002]Goldpath.GoldpathFileRailInfo.QuarantineDepth.init -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.LastArchivedAt.get -> System.DateTimeOffset?
+[GPEXP002]Goldpath.GoldpathFileRailInfo.LastArchivedAt.init -> void
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.GoldpathInMemoryFileLedger(System.TimeProvider! clock) -> void
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
+[GPEXP002]Goldpath.GoldpathInMemoryFileLedger.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
+[GPEXP002]Goldpath.IGoldpathFileLedgerQueries
+[GPEXP002]Goldpath.IGoldpathFileLedgerQueries.ListFilesAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileInfo!>!>!
+[GPEXP002]Goldpath.IGoldpathFileLedgerQueries.ListQuarantineAsync(string? rail, int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathFileQuarantineInfo!>!>!
+[GPEXP002]Goldpath.GoldpathFileInfo.<Clone>$() -> Goldpath.GoldpathFileInfo!
+[GPEXP002]Goldpath.GoldpathFileInfo.Deconstruct(out string! Rail, out string! File, out int ProcessedRows, out int QuarantinedRows, out bool Archived, out System.DateTimeOffset? ArchivedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileInfo.Equals(Goldpath.GoldpathFileInfo? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileIngested.<Clone>$() -> Goldpath.GoldpathFileIngested!
+[GPEXP002]Goldpath.GoldpathFileIngested.Deconstruct(out string! Rail, out string! File, out int Processed, out int SkippedAsDuplicate, out int Quarantined) -> void
+[GPEXP002]Goldpath.GoldpathFileIngested.Equals(Goldpath.GoldpathFileIngested? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.<Clone>$() -> Goldpath.GoldpathFileQuarantineInfo!
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Deconstruct(out string! Rail, out string! File, out int Line, out string! Reason, out System.DateTimeOffset QuarantinedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileQuarantineInfo.Equals(Goldpath.GoldpathFileQuarantineInfo? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileRailInfo.<Clone>$() -> Goldpath.GoldpathFileRailInfo!
+[GPEXP002]Goldpath.GoldpathFileRailInfo.Deconstruct(out string! Name, out int HeaderLines, out int FilesArchived, out int QuarantineDepth, out System.DateTimeOffset? LastArchivedAt) -> void
+[GPEXP002]Goldpath.GoldpathFileRailInfo.Equals(Goldpath.GoldpathFileRailInfo? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileRailResult.<Clone>$() -> Goldpath.GoldpathFileRailResult!
+[GPEXP002]Goldpath.GoldpathFileRailResult.Deconstruct(out string! Rail, out string! File, out string? FileRejectedReason, out int Processed, out int SkippedAsDuplicate, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathQuarantinedRow!>! Quarantined) -> void
+[GPEXP002]Goldpath.GoldpathFileRailResult.Equals(Goldpath.GoldpathFileRailResult? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileReceived.<Clone>$() -> Goldpath.GoldpathFileReceived!
+[GPEXP002]Goldpath.GoldpathFileReceived.Deconstruct(out string! Rail, out string! File, out int DataRows) -> void
+[GPEXP002]Goldpath.GoldpathFileReceived.Equals(Goldpath.GoldpathFileReceived? other) -> bool
+[GPEXP002]Goldpath.GoldpathFileRejected.<Clone>$() -> Goldpath.GoldpathFileRejected!
+[GPEXP002]Goldpath.GoldpathFileRejected.Deconstruct(out string! Rail, out string! File, out string! Reason) -> void
+[GPEXP002]Goldpath.GoldpathFileRejected.Equals(Goldpath.GoldpathFileRejected? other) -> bool
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.<Clone>$() -> Goldpath.GoldpathQuarantinedRow!
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Deconstruct(out string! Rail, out string! File, out int Line, out string! Reason) -> void
+[GPEXP002]Goldpath.GoldpathQuarantinedRow.Equals(Goldpath.GoldpathQuarantinedRow? other) -> bool
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.<Clone>$() -> Goldpath.GoldpathRowsQuarantined!
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Deconstruct(out string! Rail, out string! File, out int Count) -> void
+[GPEXP002]Goldpath.GoldpathRowsQuarantined.Equals(Goldpath.GoldpathRowsQuarantined? other) -> bool
+[GPEXP002]override Goldpath.GoldpathFileInfo.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileInfo.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileInfo.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileIngested.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileIngested.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileIngested.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileQuarantineInfo.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileQuarantineInfo.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileQuarantineInfo.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileRailInfo.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileRailInfo.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileRailInfo.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileRailResult.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileRailResult.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileRailResult.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileReceived.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileReceived.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileReceived.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathFileRejected.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathFileRejected.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathFileRejected.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathQuarantinedRow.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathQuarantinedRow.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathQuarantinedRow.ToString() -> string!
+[GPEXP002]override Goldpath.GoldpathRowsQuarantined.Equals(object? obj) -> bool
+[GPEXP002]override Goldpath.GoldpathRowsQuarantined.GetHashCode() -> int
+[GPEXP002]override Goldpath.GoldpathRowsQuarantined.ToString() -> string!
+[GPEXP002]static Goldpath.GoldpathFileInfo.operator !=(Goldpath.GoldpathFileInfo? left, Goldpath.GoldpathFileInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileInfo.operator ==(Goldpath.GoldpathFileInfo? left, Goldpath.GoldpathFileInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileIngested.operator !=(Goldpath.GoldpathFileIngested? left, Goldpath.GoldpathFileIngested? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileIngested.operator ==(Goldpath.GoldpathFileIngested? left, Goldpath.GoldpathFileIngested? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileQuarantineInfo.operator !=(Goldpath.GoldpathFileQuarantineInfo? left, Goldpath.GoldpathFileQuarantineInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileQuarantineInfo.operator ==(Goldpath.GoldpathFileQuarantineInfo? left, Goldpath.GoldpathFileQuarantineInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRailInfo.operator !=(Goldpath.GoldpathFileRailInfo? left, Goldpath.GoldpathFileRailInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRailInfo.operator ==(Goldpath.GoldpathFileRailInfo? left, Goldpath.GoldpathFileRailInfo? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRailResult.operator !=(Goldpath.GoldpathFileRailResult? left, Goldpath.GoldpathFileRailResult? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRailResult.operator ==(Goldpath.GoldpathFileRailResult? left, Goldpath.GoldpathFileRailResult? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileReceived.operator !=(Goldpath.GoldpathFileReceived? left, Goldpath.GoldpathFileReceived? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileReceived.operator ==(Goldpath.GoldpathFileReceived? left, Goldpath.GoldpathFileReceived? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRejected.operator !=(Goldpath.GoldpathFileRejected? left, Goldpath.GoldpathFileRejected? right) -> bool
+[GPEXP002]static Goldpath.GoldpathFileRejected.operator ==(Goldpath.GoldpathFileRejected? left, Goldpath.GoldpathFileRejected? right) -> bool
+[GPEXP002]static Goldpath.GoldpathQuarantinedRow.operator !=(Goldpath.GoldpathQuarantinedRow? left, Goldpath.GoldpathQuarantinedRow? right) -> bool
+[GPEXP002]static Goldpath.GoldpathQuarantinedRow.operator ==(Goldpath.GoldpathQuarantinedRow? left, Goldpath.GoldpathQuarantinedRow? right) -> bool
+[GPEXP002]static Goldpath.GoldpathRowsQuarantined.operator !=(Goldpath.GoldpathRowsQuarantined? left, Goldpath.GoldpathRowsQuarantined? right) -> bool
+[GPEXP002]static Goldpath.GoldpathRowsQuarantined.operator ==(Goldpath.GoldpathRowsQuarantined? left, Goldpath.GoldpathRowsQuarantined? right) -> bool

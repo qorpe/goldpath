@@ -5,6 +5,12 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- [Experimental] opt-in, justified (ADR-0005): GPEXP001 (Goldpath.Approvals) ships outside the 1.x SemVer promise
+       until T21's adopter proof lifts the mark in a 1.x minor (https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#experimental-surfaces). -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);GPEXP001</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />

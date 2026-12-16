@@ -1,5 +1,11 @@
 # Goldpath.FileExchange
 
+> **`[Experimental]` — diagnostic `GPEXP002`.** The whole package ships outside the 1.x SemVer promise
+> (GA readiness Q4): using it raises `GPEXP002` as a compile-time error until the project opts in with
+> `<NoWarn>$(NoWarn);GPEXP002</NoWarn>` and its justification. A 1.x minor lifts the mark once
+> [T22](https://github.com/qorpe/goldpath/blob/main/docs/strategy/open-threads.md)'s adopter proof has run. How to opt in,
+> and what the lift means: [support policy](https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#GPEXP002).
+
 File-based integration rails as a **unit**: rails declared as data with baked,
 compile-checked closures — file-level contracts, idempotent `(file, line)` ingestion,
 per-row quarantine that never stops the batch, zero-duplicate replay/reprocess, and

@@ -64,12 +64,61 @@ which a consumer suppresses to opt in knowingly. The decision is the
 ("API stability") and its owner decision Q4 in
 [§ 8.3](../rfc/goldpath-ga-readiness.md#83-owner-decisions-2026-10-21).
 
-**What is marked today: nothing.** No shipped surface carries `[Experimental]` yet. Q4 decides
-that `Goldpath.Approvals` and `Goldpath.FileExchange` ship in 1.0 with their surface marked,
-lifted in a 1.x minor once their adopter proofs run; the marking, with a documented
-diagnostic id per package, is [#400](https://github.com/qorpe/goldpath/issues/400). Until it
-lands, those two packages are on the preview window above like every other package, and this
-section lists them when they are marked.
+**What is marked today.** Two packages, each as a whole and each under its own id, so an
+adopter opts in to each separately:
+
+| Id | Package | Lifted when |
+|---|---|---|
+| [`GPEXP001`](#GPEXP001) | `Goldpath.Approvals` | [T21](../strategy/open-threads.md)'s proof has run: one real amount-laddered approval flow from an adopter, end to end on the module, with its audit trail |
+| [`GPEXP002`](#GPEXP002) | `Goldpath.FileExchange` | [T22](../strategy/open-threads.md)'s proof has run: one real file rail with replay, idempotency, failure reprocessing and its ops runbook |
+
+The mark is an assembly attribute, so every public type and member of the package raises the
+id wherever a project uses it. The compiler reports it as an **error**, and the message links
+to this page's anchor for the id (`UrlFormat = "…/support-policy.md#{0}"`). A generated app
+that enables either feature, and `goldpath add feature approvals|fileexchange`, already carry
+the opt-in below. The opt-in must hold in every configuration: a `NoWarn` under a `Condition`, or
+one a later `NoWarn` without `$(NoWarn)` replaces, leaves the id an error where it does not apply.
+
+<a id="GPEXP001"></a>
+### `GPEXP001` — `Goldpath.Approvals`
+
+The approval engine, its store and model, its jobs, its admin surface and its options: the
+whole of `Goldpath.Approvals` is outside the 1.x SemVer promise. A 1.x minor may rename,
+reshape or remove any of it, and the [1.0 API review](../rfc/goldpath-1.0-api-review.md)
+records the renames it already intends (API-14, #403, makes them before the lift, not after).
+
+<a id="GPEXP002"></a>
+### `GPEXP002` — `Goldpath.FileExchange`
+
+The file-rail engine, its ledger and model, its admin surface and its options: the whole of
+`Goldpath.FileExchange` is outside the 1.x SemVer promise on the same terms. Its transport
+adapters are still open in T22 too.
+
+### Opting in
+
+Suppress the id in each project that uses the package — the one that references it, and
+any project that reaches it through a reference and uses its types (in the clean-architecture
+layout, the Api project as well as Infrastructure). Write the reason beside it, because
+ADR-0005 forbids a suppression without one:
+
+```xml
+<!-- [Experimental] opt-in, justified (ADR-0005): GPEXP001 (Goldpath.Approvals) ships outside the 1.x SemVer promise
+     until T21's adopter proof lifts the mark in a 1.x minor (https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#experimental-surfaces). -->
+<PropertyGroup>
+  <NoWarn>$(NoWarn);GPEXP001</NoWarn>
+</PropertyGroup>
+```
+
+The same block with `GPEXP002`, `Goldpath.FileExchange` and T22 opts in to the other one. A
+`#pragma warning disable GPEXP001` around a single use also works, and is the narrower choice
+when only one file touches the package.
+
+### The lift
+
+When a package's thread proof has run, a 1.x minor deletes its assembly attribute and the
+`[GPEXP00n]` prefix from its `PublicAPI` ledgers. From that minor its surface is SemVer-bound
+under the names it carries then, so the review's renames land before it. Removing your
+`<NoWarn>` line after the lift is optional: suppressing an id nothing raises is harmless.
 
 ## Asking for a backport
 

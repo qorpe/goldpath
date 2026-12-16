@@ -1,5 +1,11 @@
 # Goldpath.Approvals
 
+> **`[Experimental]` — diagnostic `GPEXP001`.** The whole package ships outside the 1.x SemVer promise
+> (GA readiness Q4): using it raises `GPEXP001` as a compile-time error until the project opts in with
+> `<NoWarn>$(NoWarn);GPEXP001</NoWarn>` and its justification. A 1.x minor lifts the mark once
+> [T21](https://github.com/qorpe/goldpath/blob/main/docs/strategy/open-threads.md)'s adopter proof has run. How to opt in,
+> and what the lift means: [support policy](https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#GPEXP001).
+
 Human approval workflows as a composable Ring B module: amount-laddered authority chains
 **declared as data**, four-eyes and maker-checker enforcement, bounded delegation, deadline
 escalation, and the worklist — with every lifecycle step audited and published as
