@@ -1,0 +1,3 @@
+# GA gate G4: the frozen PublicAPI.Shipped.txt lines, `path | line`. It may only grow:
+# scripts/roll-shipped.sh appends a train's additions and raises the floor. Never edit by hand.
+# floor: 0

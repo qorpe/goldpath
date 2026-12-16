@@ -5,6 +5,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
 
 ## [Unreleased]
 ### Added
+- **`scripts/api-freeze-gate.sh`: the PublicAPI freeze gate's core, unwired (G4, #635 — Part 1/2 of #401).**
+  PublicApiAnalyzers only keep the ledgers in step with the code, so deleting a member with its
+  `PublicAPI.Shipped.txt` line, or retiring it by `*REMOVED*`, is legal for them. Once armed, this gate fails on a
+  line of its baseline (`scripts/api-freeze-gate.baseline.txt`, `path | line` under a `# floor: N` header) that is
+  missing from its package's Shipped ledger (a removal or a signature change, the ledger itself gone included); on a
+  `*REMOVED*` line naming one; on a baseline below its floor, holding a line twice or holding a malformed line; and
+  on a baseline path that is not one of the ledgers the gate itself enumerates (a `PublicAPI.Shipped.txt` under
+  `packages/`, outside `bin`/`obj`, with a `*.csproj` beside it, spelled in its normal form with no `..`, `.` or
+  empty segment) — an allow-list, so a frozen line cannot be re-pointed at a copied ledger and then deleted from the
+  real one.
+  Both sides are compared after `scripts/api-review-gate.sh`'s one `[ID]`-prefix strip. The committed baseline is
+  empty, so the gate prints `not armed — arms in the 1.0.0-rc.1 release PR` and passes; `--arm` (the rc.1 release
+  PR's step in `docs/ops/release-checklist.md`) writes it after the roll and refuses before it or twice.
+  `scripts/roll-shipped.sh`, when armed, refuses a `*REMOVED*` line naming a frozen line before it touches a ledger
+  and freezes the train's additions, raising the floor; unarmed it rolls exactly as before. `--selftest` arms a
+  scratch copy the way the release PR will and prints seventeen red lines: twelve planted faults (four of them a
+  re-pointed baseline path), arming before the roll, re-arming, arming over a ledger with no project, `--extend`
+  with an addition naming no package's ledger, and the armed roll retiring a frozen line. **Not yet:** the gate and its selftest do
+  not run in CI, and Approvals and FileExchange are not exempted while they ship `[Experimental]`; both are #401
+  Part 2/2. Nor does one tree tell a baseline edit from a smaller or different baseline — a floor LOWERED together
+  with the lines it held, or a line re-pointed at another real package's ledger (a whole package copied, its
+  project included): Part 2's CI wiring compares the base branch's `path | line` set verbatim (open-threads T83).
 - **`--db oracle` in the solution template, the GmOracle shape at PR time, and `oracle` off SCHEMA-ONLY (G7 Oracle
   9/12, #412).** `goldpath-solution` offers `oracle` (Oracle Database 19c+, FUTC-licensed driver). Under it the
   database-owning project (Api in vertical-slice, Infrastructure in clean-architecture) references

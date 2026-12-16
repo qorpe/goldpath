@@ -50,6 +50,15 @@ only after that PR merges green.
       the feed to `samples/corpay/nuget.config`, so revert that file before you commit.
 - [ ] PublicAPI roll: each package's `PublicAPI.Unshipped.txt` content moves to
       `PublicAPI.Shipped.txt` (empty Unshipped after the roll).
+- [ ] **`1.0.0-rc.1` only — arm the PublicAPI freeze (GA gate G4, #635).** After the roll above,
+      run `scripts/api-freeze-gate.sh --arm`: it writes `scripts/api-freeze-gate.baseline.txt` from
+      every `PublicAPI.Shipped.txt` and sets its `# floor:` to the line count. It refuses while any
+      `PublicAPI.Unshipped.txt` still holds an entry (arm after the roll, never before) and once the
+      baseline is armed. From then on `scripts/api-freeze-gate.sh` fails on a frozen line removed, its
+      signature changed or retired by `*REMOVED*`, and every later train's `scripts/roll-shipped.sh`
+      refuses such a removal and freezes the train's additions, raising the floor. Which packages
+      stay unfrozen while they ship `[Experimental]` (Approvals, FileExchange) is #401 Part 2/2, which
+      lands before rc.1; until then `--arm` freezes every package.
 - [ ] `CHANGELOG.md`: the train's entry, newest on top.
 - [ ] `docs/upgrades/<version>.md`: a step for every breaking change (PublicAPI diff,
       admin-contract change, `[schema]` migration step, default flip) — or the single
