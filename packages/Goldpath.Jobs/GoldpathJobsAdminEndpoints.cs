@@ -83,8 +83,10 @@ public static class GoldpathJobsAdminEndpoints
         return endpoints;
     }
 
+    // #487: the principal's id as IAuthorizationContext.UserId derives it (Goldpath.Sdk's AdminActor), so the trail names the
+    // identifier an app files under, not a display name that is null for most OIDC tokens.
     private static string Actor(HttpContext http)
-        => http.User.Identity?.Name ?? "anonymous";
+        => AdminActor.Of(http);
 
     private static IResult ToResult(GoldpathAdminResult result)
         => result.Ok ? Results.Ok(result) : Results.BadRequest(result);

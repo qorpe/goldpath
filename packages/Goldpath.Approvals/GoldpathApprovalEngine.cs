@@ -141,6 +141,16 @@ public sealed class GoldpathApprovalEngine
     }
 
     /// <summary>Requests an approval; the amount routes the rung.</summary>
+    /// <param name="ladderName">The ladder the request climbs.</param>
+    /// <param name="subject">What is being approved, as the app names it.</param>
+    /// <param name="amount">The amount that routes the rung.</param>
+    /// <param name="requestedBy">
+    /// The requester's id: the signed-in user's <c>UserId</c> from Goldpath.Auth's authorization context
+    /// (<c>NameIdentifier</c>, then <c>sub</c>, then the identity's name), never a display name. The Approvals admin
+    /// surface names its decider by that same derivation (#487), so four-eyes compares one identifier space: pass
+    /// anything else and the requester can approve their own request there. At most 128 characters.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<GoldpathApprovalRequest> RequestAsync(string ladderName, string subject, decimal amount, string requestedBy, CancellationToken cancellationToken = default)
     {
         if (!_options.Ladders.TryGetValue(ladderName, out var ladder))

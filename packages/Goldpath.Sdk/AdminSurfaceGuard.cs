@@ -41,6 +41,7 @@ public static class AdminSurfaceGuard
                 "{Prefix} demands {Ops} for reads too: no '{OpsRead}' policy is registered. Register it (Goldpath.Auth does) to let a viewer read without acting.",
                 prefix, GoldpathPolicies.Ops, GoldpathPolicies.OpsRead);
             group.RequireAuthorization(GoldpathPolicies.Ops);
+            RequireActor(group);
             return;
         }
 
@@ -68,7 +69,37 @@ public static class AdminSurfaceGuard
                     : TypedResults.Json(new AdminRefusal(false, refusal), statusCode: StatusCodes.Status403Forbidden);
             });
         });
+        RequireActor(group);
     }
+
+    /// <summary>
+    /// #487 (threat model T-APR-12): on a secured surface every verb is done by a NAMED principal. A principal that
+    /// carries no NameIdentifier, sub or name claim would otherwise act as <see cref="AdminActor.Anonymous"/>: the
+    /// audit trail would name nobody, and four-eyes would compare "anonymous" with a requester's real id. It is
+    /// refused with a <c>403</c> envelope that names the rule, and so is an id longer than <see cref="AdminActor.MaxLength"/>,
+    /// which no actor column could hold whole. Runs after the ops check, so an operator without the
+    /// role still hears about the role first. Reads are not refused: they record no actor.
+    /// </summary>
+    private static void RequireActor(RouteGroupBuilder group)
+        => ((IEndpointConventionBuilder)group).Add(endpoint =>
+        {
+            if (IsRead(endpoint.Metadata.OfType<IHttpMethodMetadata>().LastOrDefault()))
+            {
+                return;
+            }
+
+            endpoint.FilterFactories.Add((_, next) => async invocation =>
+            {
+                var http = invocation.HttpContext;
+                if (HttpMethods.IsGet(http.Request.Method) || HttpMethods.IsHead(http.Request.Method)
+                    || AdminActor.Refusal(http.User) is not { } refused)
+                {
+                    return await next(invocation);
+                }
+
+                return TypedResults.Json(new AdminRefusal(false, refused), statusCode: StatusCodes.Status403Forbidden);
+            });
+        });
 
     // A route that answers GET or HEAD only is a read; one that names no method, or any other, is a verb.
     private static bool IsRead(IHttpMethodMetadata? methods)

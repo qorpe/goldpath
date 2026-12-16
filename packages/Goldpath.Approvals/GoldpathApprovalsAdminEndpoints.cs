@@ -55,10 +55,11 @@ public static class GoldpathApprovalsAdminEndpoints
     private static async Task<IResult> DecideAsync(GoldpathApprovalEngine engine, Guid id, HttpContext http,
         GoldpathApprovalDecisionRequest body, bool granted, CancellationToken ct)
     {
-        // The principal IS the decider — four-eyes needs a real identity to compare with
-        // the requester ("anonymous" on an unsecured surface is then one identity like
-        // any other, and four-eyes still holds).
-        var decidedBy = http.User.Identity?.Name ?? "anonymous";
+        // The principal IS the decider — four-eyes needs a real identity to compare with the requester. It is the
+        // principal's id as IAuthorizationContext.UserId derives it (#487, T-APR-12), so a request the app filed as
+        // its UserId is compared in the same identifier space. A secured surface refuses a principal with no id
+        // before it gets here (AdminSurfaceGuard); "anonymous" on an unsecured surface is one identity like any other.
+        var decidedBy = AdminActor.Of(http);
 
         // The role is the PRINCIPAL's, never the caller's word (#478, threat model T-APR-03). The body's role is an
         // assertion, and it must be true twice over: it names the rung pending at the decision itself, and the principal
