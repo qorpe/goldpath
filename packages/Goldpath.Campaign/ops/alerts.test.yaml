@@ -256,3 +256,50 @@ tests:
       - eval_time: 2h5m
         alertname: GoldpathCampaignRepairQueueGrowing
         exp_alerts: []
+
+  # winback is suspended at 19m on a series that did not exist before (`increase` alone would never
+  # see its first sample); sms exists from the start at 0 and is suspended once at 40m; cdr holds
+  # 2 from its first sample (a host whose first scrape already carries a suspension), which is new
+  # to the monitoring and pages like the repair queue's c3. Each resolves an hour after its last.
+  - name: a suspended campaign pages, its type's first suspension included, and resolves after an hour
+    interval: 1m
+    input_series:
+      - series: 'goldpath_campaign_suspended_total{job="fleet", type="winback"}'
+        values: '_x19 1x100'
+      - series: 'goldpath_campaign_suspended_total{job="fleet", type="sms"}'
+        values: '0x39 1x80'
+      - series: 'goldpath_campaign_suspended_total{job="fleet", type="cdr"}'
+        values: '2x120'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: GoldpathCampaignSuspended
+        exp_alerts:             # winback has no sample yet: only cdr
+          - exp_labels: { severity: major, job: fleet, type: cdr }
+            exp_annotations:
+              summary: "cdr: a campaign was suspended by its failure ratio in the last hour"
+              description: "The target system is failing what the campaign sends. Read suspendedReason on the campaign's detail, check the target system, lower the rate if it needs it, then resume or abort."
+              runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#16-a-campaign-suspended-by-its-failure-ratio-r36
+      - eval_time: 21m
+        alertname: GoldpathCampaignSuspended
+        exp_alerts:
+          - exp_labels: { severity: major, job: fleet, type: cdr }
+            exp_annotations:
+              summary: "cdr: a campaign was suspended by its failure ratio in the last hour"
+              description: "The target system is failing what the campaign sends. Read suspendedReason on the campaign's detail, check the target system, lower the rate if it needs it, then resume or abort."
+              runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#16-a-campaign-suspended-by-its-failure-ratio-r36
+          - exp_labels: { severity: major, job: fleet, type: winback }
+            exp_annotations:
+              summary: "winback: a campaign was suspended by its failure ratio in the last hour"
+              description: "The target system is failing what the campaign sends. Read suspendedReason on the campaign's detail, check the target system, lower the rate if it needs it, then resume or abort."
+              runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#16-a-campaign-suspended-by-its-failure-ratio-r36
+      - eval_time: 90m
+        alertname: GoldpathCampaignSuspended
+        exp_alerts:
+          - exp_labels: { severity: major, job: fleet, type: sms }
+            exp_annotations:
+              summary: "sms: a campaign was suspended by its failure ratio in the last hour"
+              description: "The target system is failing what the campaign sends. Read suspendedReason on the campaign's detail, check the target system, lower the rate if it needs it, then resume or abort."
+              runbook_url: https://github.com/qorpe/goldpath/blob/main/packages/Goldpath.Campaign/ops/runbooks.md#16-a-campaign-suspended-by-its-failure-ratio-r36
+      - eval_time: 101m
+        alertname: GoldpathCampaignSuspended
+        exp_alerts: []

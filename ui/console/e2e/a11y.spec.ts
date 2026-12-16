@@ -69,6 +69,27 @@ test.describe("the console is operable without a mouse or a perfect screen", () 
     await expect(page.getByTestId("campaign-detail").getByRole("status")).toBeVisible();
   });
 
+  // R3.6: the governor with the suspension policy on screen — its row, the live ratio, the three boxes and the off switch.
+  test("the campaign governor with auto-suspend set has no serious accessibility violation", async ({ page, request }) => {
+    const created = await request.post(`${service}/goldpath/admin/campaign/`, {
+      data: { type: "welcome", name: "a11y-suspend", policy: { tps: 1, maxInFlight: 5, suspendOnFailureRatio: 0.3, suspendWindow: 200, suspendMinSample: 20 } },
+    });
+    expect(created.ok()).toBeTruthy();
+    await page.goto(`/?base=${encodeURIComponent(service)}`);
+    await page.getByRole("button", { name: "Campaigns", exact: true }).click();
+    await page.getByRole("button", { name: "a11y-suspend" }).click();
+    await expect(page.getByLabel("turn auto-suspend off")).toBeVisible();
+
+    expect(await violations(page)).toEqual([]);
+
+    // Nothing left releasing behind the next scan.
+    await page.getByRole("button", { name: "abort" }).click();
+    const aborting = page.getByRole("alertdialog", { name: "confirm abort" });
+    await aborting.getByLabel("reason (required)").fill("a11y scan finished");
+    await aborting.getByRole("button", { name: "abort" }).click();
+    await expect(page.getByTestId("campaign-detail").getByRole("status")).toBeVisible();
+  });
+
   // R3.2: the governor of a campaign bound by a target-system ceiling, with the ceiling's section and its form on screen.
   test("the campaign governor with a target-system ceiling has no serious accessibility violation", async ({ page, request }) => {
     const created = await request.post(`${service}/goldpath/admin/campaign/`, {

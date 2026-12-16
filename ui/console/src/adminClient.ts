@@ -305,6 +305,16 @@ export interface CampaignInfo {
   awaitingAck?: number;
   /** R3.2: the target system this campaign's type names, whose shared ceiling binds it; null when it names none. */
   targetSystem?: string | null;
+  /** R3.6: the failure ratio at or above which the pacer suspends the campaign; null = never. Absent before preview.10. */
+  suspendOnFailureRatio?: number | null;
+  /** R3.6: the outcomes the failure ratio is measured over (the window restarts at this many while a ratio is set). */
+  suspendWindow?: number;
+  /** R3.6: the outcomes a window must hold before its ratio may suspend the campaign. */
+  suspendMinSample?: number;
+  /** R3.6: why the pacer suspended it (the ratio, the window, the most frequent error code); null unless Suspended. */
+  suspendedReason?: string | null;
+  /** R3.6: failures over outcomes in the current window, whether or not a ratio is set; null while the window is empty. */
+  failureRatioNow?: number | null;
 }
 
 /**
@@ -378,6 +388,14 @@ export interface CampaignThrottle {
   maxAwaitingAck?: number;
   /** R3.4: removes that ceiling, back to R2's rule (an acceptance keeps its in-flight slot). Wins over `maxAwaitingAck`. */
   clearMaxAwaitingAck?: boolean;
+  /** R3.6: the failure ratio that suspends the campaign, in (0, 1]; omitted = keep. Switching it on restarts the window. */
+  suspendOnFailureRatio?: number;
+  /** R3.6: turns auto-suspend off. Wins over `suspendOnFailureRatio`. */
+  clearSuspendOnFailureRatio?: boolean;
+  /** R3.6: the outcomes the ratio is measured over (positive); omitted = keep. */
+  suspendWindow?: number;
+  /** R3.6: the outcomes a window must hold before it may suspend (positive, at most the window); omitted = keep. */
+  suspendMinSample?: number;
 }
 
 /** One template with its live queue numbers and its retention promise. */

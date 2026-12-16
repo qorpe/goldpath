@@ -448,6 +448,78 @@ public class R3SuspendTests
         Assert.Null(rig.Reload(id).SuspendOnFailureRatio);
     }
 
+    // ---- a second campaign beside the guarded updates (R3-S10's mutation survivors, #319) ----
+
+    /// <summary>Creates a second campaign beside <paramref name="first"/> and returns its id (both share the tick clock's instant).</summary>
+    private static async Task<Guid> CreateSecondAsync(Rig rig, Guid first, GoldpathCampaignThrottle policy)
+    {
+        var created = await rig.Admin.CreateAsync("winback", "second push", new Dictionary<string, string>(),
+            policy, tenant: null, actor: "op", CancellationToken.None);
+        Assert.True(created.Ok, created.Message);
+        return rig.Fixture.Query(db => db.Set<GoldpathCampaign>().AsNoTracking().Select(c => c.Id).ToList()).Single(c => c != first);
+    }
+
+    [Fact]
+    public async Task TheSuspension_FlipsOnlyTheCampaignThatCrossed_NotOneBesideIt()
+    {
+        using var rig = new Rig(sourceSize: 10);
+        var failing = await rig.CreateAsync(Suspending());
+        var healthy = await CreateSecondAsync(rig, failing, Suspending());
+        await rig.SliceAsync();   // both snapshot and release
+
+        await rig.ConsumeAsync(failing, Seqs(1, 10), failSeqs: [1, 2, 3, 4, 5]);
+        await rig.ConsumeAsync(healthy, Seqs(1, 5), failSeqs: [1]);   // 0.2: below the ratio, above the minimum sample
+        await rig.SliceAsync();
+
+        Assert.Equal(GoldpathCampaignState.Suspended, rig.Reload(failing).State);
+        var beside = rig.Reload(healthy);
+        Assert.Equal(GoldpathCampaignState.Running, beside.State);
+        Assert.Null(beside.SuspendedReason);
+        Assert.DoesNotContain(rig.Audit(healthy), a => a.Action == "suspend");
+    }
+
+    [Fact]
+    public async Task AWindowRestart_SubtractsOnlyFromTheCampaignWhoseWindowIsFull_NotOneBesideIt()
+    {
+        using var rig = new Rig(sourceSize: 12);   // two items left over each, so neither campaign completes
+        var full = await rig.CreateAsync(Suspending(ratio: 0.5, window: 10, minSample: 10));
+        // A wider window beside it, holding at least what the restart reads (10 outcomes, 1 failure), so a
+        // restart that matched any row with enough outcomes would subtract from it too.
+        var beside = await CreateSecondAsync(rig, full, Suspending(ratio: 0.5, window: 50, minSample: 50));
+        await rig.SliceAsync();
+
+        await rig.ConsumeAsync(full, Seqs(1, 10), failSeqs: [1]);      // a full window at 0.1: it restarts
+        await rig.ConsumeAsync(beside, Seqs(1, 10), failSeqs: [1, 2]); // ten outcomes: neither full nor a sample
+        await rig.SliceAsync();
+
+        var restarted = rig.Reload(full);
+        Assert.Equal(0, restarted.WindowOutcomes);
+        Assert.NotNull(restarted.WindowStartedAt);
+        var other = rig.Reload(beside);
+        Assert.Equal(10, other.WindowOutcomes);
+        Assert.Equal(2, other.WindowFailures);
+        Assert.Null(other.WindowStartedAt);
+        Assert.Equal(GoldpathCampaignState.Running, other.State);
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(null, 0)]
+    public async Task AZeroSuspendWindowOrSample_IsRefusedAsNotPositive_OnTheThrottle(int? window, int? minSample)
+    {
+        using var rig = new Rig(sourceSize: 10);
+        var id = await rig.CreateAsync(Suspending());
+
+        var refused = await rig.Admin.ThrottleAsync(id,
+            new GoldpathCampaignThrottle { SuspendWindow = window, SuspendMinSample = minSample }, "op", CancellationToken.None);
+
+        Assert.False(refused.Ok);
+        Assert.Equal("Throttle values must be positive.", refused.Message);
+        var row = rig.Reload(id);
+        Assert.Equal(100, row.SuspendWindow);
+        Assert.Equal(4, row.SuspendMinSample);
+    }
+
     [Fact]
     public async Task ARefusedThrottle_LeavesTheWindowAsItWas()
     {

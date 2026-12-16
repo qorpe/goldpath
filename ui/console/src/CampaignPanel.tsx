@@ -1,7 +1,7 @@
 import { Pause, Play, RefreshCw, Square } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Banner, Checkbox, DensityToggle, DetailSection, FacetFilter, IconAction, KeyValueRows, KeysetTable, Sheet, StateBadge, VerbButton, humanizeSeconds } from "@qorpe/ui";
-import type { VerbOutcome } from "@qorpe/ui";
+import type { StatusTone, VerbOutcome } from "@qorpe/ui";
 import type {
   AdminClient,
   CampaignAuditEntry,
@@ -21,11 +21,26 @@ async function asOutcome(call: Promise<{ ok: boolean; message: string }>): Promi
   return result.ok ? { kind: "ok", message: result.message } : { kind: "refused", message: result.message };
 }
 
-/** The pacer's state machine, in its own order (R3.1: a finished snapshot waits in Ready until its start). */
-const STATES = ["Created", "Enumerating", "Ready", "Running", "Paused", "Completed", "CompletedWithFailures", "Aborted", "ExpiredIncomplete"] as const;
+/**
+ * The pacer's state machine, in its own order (R3.1: a finished snapshot waits in Ready until its start; R3.6: a
+ * failing target system moves a running campaign to Suspended, beside the operator's Paused).
+ */
+const STATES = ["Created", "Enumerating", "Ready", "Running", "Paused", "Suspended", "Completed", "CompletedWithFailures", "Aborted", "ExpiredIncomplete"] as const;
 
 /** Only a live campaign can be paused, resumed or aborted; the rest already ended. */
 const LIVE = new Set(["Created", "Enumerating", "Ready", "Running"]);
+
+/** R3.6: the kit's tone map predates Suspended; the pacer stopping a campaign on failures is a danger, not a pause. */
+const STATE_TONES: Record<string, StatusTone> = { Suspended: "danger" };
+
+/** Stopped and waiting for the operator: resume or abort. Paused by an operator, Suspended by the pacer (R3.6). */
+const STOPPED = new Set(["Paused", "Suspended"]);
+
+/**
+ * The throttle reaches every campaign that has not ended. The form is offered while it is live, and while the pacer
+ * holds it Suspended (R3.6), so an operator can lower the rate or change the suspension policy before resuming.
+ */
+const THROTTLEABLE = new Set([...LIVE, "Suspended"]);
 
 /** A scheduled start moves only before the campaign starts; the server refuses it after. */
 const BEFORE_START = new Set(["Created", "Enumerating", "Ready"]);
@@ -151,6 +166,12 @@ interface ThrottleDraft {
   /** R3.4: the acknowledgement ceiling; empty keeps it. */
   maxAwaitingAck: string;
   clearMaxAwaitingAck: boolean;
+  /** R3.6: the failure ratio that suspends the campaign, in (0, 1]; empty keeps it. */
+  suspendOnFailureRatio: string;
+  clearSuspendOnFailureRatio: boolean;
+  /** R3.6: the window and the minimum sample, in outcomes; empty keeps each. */
+  suspendWindow: string;
+  suspendMinSample: string;
 }
 
 const EMPTY_DRAFT: ThrottleDraft = {
@@ -173,6 +194,10 @@ const EMPTY_DRAFT: ThrottleDraft = {
   clearStartAt: false,
   maxAwaitingAck: "",
   clearMaxAwaitingAck: false,
+  suspendOnFailureRatio: "",
+  clearSuspendOnFailureRatio: false,
+  suspendWindow: "",
+  suspendMinSample: "",
 };
 
 /**
@@ -202,6 +227,11 @@ export function toThrottle(draft: ThrottleDraft, timeZone = "UTC"): CampaignThro
   // A clear wins on the server, so a typed ceiling beside it is not sent: the confirm line names only what happens.
   if (draft.clearMaxAwaitingAck) patch.clearMaxAwaitingAck = true;
   else if (number(draft.maxAwaitingAck) !== undefined) patch.maxAwaitingAck = number(draft.maxAwaitingAck);
+  // R3.6: the same rule — the server applies the clear when both arrive, so only the clear is sent.
+  if (draft.clearSuspendOnFailureRatio) patch.clearSuspendOnFailureRatio = true;
+  else if (number(draft.suspendOnFailureRatio) !== undefined) patch.suspendOnFailureRatio = number(draft.suspendOnFailureRatio);
+  if (number(draft.suspendWindow) !== undefined) patch.suspendWindow = number(draft.suspendWindow);
+  if (number(draft.suspendMinSample) !== undefined) patch.suspendMinSample = number(draft.suspendMinSample);
   // A start goes into the patch only once it names exactly one instant (startProblem says why it does not).
   if (text(draft.startLocal) && !draft.clearStartAt) {
     const start = resolveStart(draft.startLocal, text(draft.timeZoneId) ?? timeZone);
@@ -224,6 +254,59 @@ export function startProblem(draft: ThrottleDraft, timeZone: string): string | n
   if (start.kind === "invalid") return `${draft.startLocal} cannot be read in ${zone}.`;
   if (start.kind === "ambiguous" && !draft.startChoice) return `${time} on ${date} happens twice in ${zone}: say which one.`;
   return null;
+}
+
+/**
+ * Why the draft's suspension policy cannot be sent, in the throttle's own terms; null when it can (or it is untouched).
+ * Fail-closed: a box that does not read as a number is named here, never sent as a JSON null that the server would
+ * read as "keep". The window and the sample are judged together, each taken from the draft or else from the campaign,
+ * because the server refuses a sample larger than its window.
+ */
+export function suspendProblem(draft: ThrottleDraft, current: { suspendWindow?: number; suspendMinSample?: number }): string | null {
+  const ratio = draft.suspendOnFailureRatio.trim();
+  if (ratio !== "" && !draft.clearSuspendOnFailureRatio) {
+    const value = /^(0|[1-9][0-9]*)?(\.[0-9]+)?$/.test(ratio) && ratio !== "." ? Number(ratio) : Number.NaN;
+    if (!(value > 0 && value <= 1)) {
+      return `The failure ratio '${ratio}' is not a number in (0, 1] — 0.3 suspends the campaign when three outcomes in ten fail.`;
+    }
+  }
+
+  const whole = (raw: string, label: string) => {
+    const text = raw.trim();
+    if (text === "") return { value: undefined, problem: null };
+    const value = /^[0-9]+$/.test(text) ? Number(text) : Number.NaN;
+    return value >= 1 && value <= 2_147_483_647
+      ? { value, problem: null }
+      : { value: undefined, problem: `The ${label} '${text}' is not a whole number of at least 1.` };
+  };
+  const window = whole(draft.suspendWindow, "suspend window");
+  if (window.problem) return window.problem;
+  const sample = whole(draft.suspendMinSample, "minimum sample");
+  if (sample.problem) return sample.problem;
+  if (window.value === undefined && sample.value === undefined) return null;
+
+  const effectiveWindow = window.value ?? current.suspendWindow;
+  const effectiveSample = sample.value ?? current.suspendMinSample;
+  return effectiveWindow !== undefined && effectiveSample !== undefined && effectiveSample > effectiveWindow
+    ? `The minimum sample ${effectiveSample} is larger than the window ${effectiveWindow} — the window would restart before it could ever suspend. Lower the sample or widen the window.`
+    : null;
+}
+
+/** R3.6: the suspension policy in words; null on a server that predates it. */
+export function suspendPolicy(c: CampaignInfo): string | null {
+  if (c.suspendWindow === undefined) return null;
+  if (c.suspendOnFailureRatio == null) return `off (failures are counted over a window of ${c.suspendWindow} outcomes, but never suspend)`;
+  return `at a failure ratio of ${c.suspendOnFailureRatio} or more, over a window of ${c.suspendWindow} outcomes once it holds ${c.suspendMinSample ?? "?"}`;
+}
+
+/** R3.6: the current window's failure ratio in words; null on a server that predates it. */
+export function failureRatioNow(c: CampaignInfo): string | null {
+  if (c.suspendWindow === undefined) return null;
+  if (c.failureRatioNow == null) return "no outcome in the current window yet";
+  const percent = `${(c.failureRatioNow * 100).toFixed(1)}%`;
+  return c.suspendOnFailureRatio == null
+    ? `${percent} of the current window's outcomes failed`
+    : `${percent} of the current window's outcomes failed · suspends at ${(c.suspendOnFailureRatio * 100).toFixed(1)}%`;
 }
 
 /**
@@ -267,6 +350,10 @@ export function describeThrottle(patch: CampaignThrottle, timeZone = "UTC"): str
   if (patch.clearStartAt) parts.push("no scheduled start (it starts as soon as it is ready)");
   if (patch.maxAwaitingAck !== undefined) parts.push(`max awaiting acknowledgement ${patch.maxAwaitingAck}`);
   if (patch.clearMaxAwaitingAck) parts.push("no acknowledgement ceiling (an acceptance holds an in-flight slot)");
+  if (patch.suspendOnFailureRatio !== undefined) parts.push(`suspend at failure ratio ${patch.suspendOnFailureRatio} (the window restarts if it was off)`);
+  if (patch.clearSuspendOnFailureRatio) parts.push("no auto-suspend");
+  if (patch.suspendWindow !== undefined) parts.push(`suspend window ${patch.suspendWindow} outcomes`);
+  if (patch.suspendMinSample !== undefined) parts.push(`minimum sample ${patch.suspendMinSample} outcomes`);
   return parts.join(", ");
 }
 
@@ -376,7 +463,7 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
   // Once a refresh shows the campaign started, a start still in the draft is ignored: the server would refuse it.
   const sendable = selected && BEFORE_START.has(selected.state) ? draft : { ...draft, startLocal: "", startChoice: "" as const, clearStartAt: false };
   const patch = toThrottle(sendable, zone);
-  const problem = startProblem(sendable, zone);
+  const problem = startProblem(sendable, zone) ?? (selected ? suspendProblem(sendable, selected) : null);
   const patched = Object.keys(patch).length > 0 && problem === null;
   const ambiguous = sendable.startLocal && !sendable.clearStartAt ? resolveStart(sendable.startLocal, sendable.timeZoneId.trim() || zone) : null;
 
@@ -424,7 +511,7 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
               ),
             },
             { header: "Type", cell: (campaign) => campaign.type },
-            { header: "State", cell: (campaign) => <StateBadge state={campaign.state} /> },
+            { header: "State", cell: (campaign) => <StateBadge state={campaign.state} extra={STATE_TONES} /> },
             { header: "Released", align: "right", cell: (campaign) => campaign.releasedThrough },
             { header: "Remaining", align: "right", cell: (campaign) => campaign.remaining },
             { header: "Failed", align: "right", cell: (campaign) => campaign.failedCount },
@@ -448,11 +535,11 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
       {selected && (
         <section data-testid="campaign-detail">
           <div className="mb-3 flex flex-wrap items-center gap-3">
-            <StateBadge state={selected.state} />
+            <StateBadge state={selected.state} extra={STATE_TONES} />
             {/* The governor watches numbers that MOVE — and the list's refresh sits
                 behind this modal sheet, so the sheet carries its own. */}
             <IconAction icon={<RefreshCw />} label="Refresh" onClick={refresh} />
-            {!selected.windowOpenNow && (LIVE.has(selected.state) || selected.state === "Paused") && (
+            {!selected.windowOpenNow && (LIVE.has(selected.state) || STOPPED.has(selected.state)) && (
               // Nothing is wrong — the policy simply says "not now".
               <span className="text-xs text-warning">outside the release window</span>
             )}
@@ -480,13 +567,17 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
                 />
               </span>
             )}
-            {selected.state === "Paused" && (
+            {STOPPED.has(selected.state) && (
               <span className="ml-auto flex flex-wrap gap-2">
                 <VerbButton
                   label="resume"
                   icon={<Play />}
                   iconOnly
-                  confirm={`Resume ${selected.name}? Release continues under the policy below.`}
+                  confirm={
+                    selected.state === "Suspended"
+                      ? `Resume ${selected.name}? The failure-ratio window restarts, so the failures that suspended it cannot suspend it again; release continues under the policy below.`
+                      : `Resume ${selected.name}? Release continues under the policy below.`
+                  }
                   execute={() => asOutcome(client.resumeCampaign(selected.id))}
                   onDone={settle}
                   quiet
@@ -514,6 +605,16 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
             <Banner tone="warning">the verb did not reach the server — it may not have been applied</Banner>
           )}
 
+          {selected.state === "Suspended" && (
+            // The pacer stopped it, not an operator: say why, in the pacer's words, and what the operator does next.
+            <div data-testid="campaign-suspended">
+              <Banner tone="danger">
+                Suspended by the pacer: {selected.suspendedReason ?? "the failure ratio crossed its threshold (no reason recorded)"}. Check the
+                target system, lower the rate if it needs it, then resume — or abort.
+              </Banner>
+            </div>
+          )}
+
           <DetailSection title="Progress">
             <KeyValueRows
               rows={[
@@ -536,6 +637,7 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
                   ),
                 },
                 ...inFlightRows(selected),
+                ...(failureRatioNow(selected) === null ? [] : [{ key: "Failure ratio now", value: failureRatioNow(selected)! }]),
                 {
                   key: "Remaining",
                   value: (
@@ -560,6 +662,7 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
                 { key: "End date", value: selected.endDate ?? "open-ended" },
                 { key: "Retry", value: selected.maxAttempts <= 1 ? "no auto-retry" : `${selected.maxAttempts} attempts per item (the configured ladder, then the repair queue)` },
                 { key: "Priority", value: `${selected.priority} — its share of a contended ceiling (High 3 · Normal 2 · Low 1)` },
+                ...(suspendPolicy(selected) === null ? [] : [{ key: "Auto-suspend", value: suspendPolicy(selected)! }]),
                 {
                   key: "Window",
                   value: (
@@ -635,7 +738,7 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
             </DetailSection>
           )}
 
-          {LIVE.has(selected.state) && (
+          {THROTTLEABLE.has(selected.state) && (
             <div className="row-card mt-4">
               <h3 className="control-label mb-2 block">
                 Throttle — takes effect on the next pacer tick; an empty box keeps its current value
@@ -760,6 +863,48 @@ export function CampaignPanel({ client }: CampaignPanelProps) {
                     onChange={(clearMaxAwaitingAck) => setDraft({ ...draft, clearMaxAwaitingAck })}
                     label="clear max awaiting ack"
                   />
+                )}
+                {selected.suspendWindow !== undefined && (
+                  <>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                      suspend at failure ratio <span className="text-faint">(now {selected.suspendOnFailureRatio ?? "off"})</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={1}
+                        step="any"
+                        aria-label="suspend at failure ratio"
+                        className="control w-28"
+                        value={draft.suspendOnFailureRatio}
+                        onChange={(event) => setDraft({ ...draft, suspendOnFailureRatio: event.target.value })}
+                      />
+                    </label>
+                    {(
+                      [
+                        ["suspendWindow", "suspend window", selected.suspendWindow],
+                        ["suspendMinSample", "minimum sample", selected.suspendMinSample],
+                      ] as const
+                    ).map(([field, label, current]) => (
+                      <label key={field} className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        {label} <span className="text-faint">(now {current ?? "—"} outcomes)</span>
+                        <input
+                          type="number"
+                          min={1}
+                          aria-label={label}
+                          className="control w-28"
+                          value={draft[field]}
+                          onChange={(event) => setDraft({ ...draft, [field]: event.target.value })}
+                        />
+                      </label>
+                    ))}
+                    {selected.suspendOnFailureRatio != null && (
+                      <Checkbox
+                        checked={draft.clearSuspendOnFailureRatio}
+                        onChange={(clearSuspendOnFailureRatio) => setDraft({ ...draft, clearSuspendOnFailureRatio })}
+                        label="turn auto-suspend off"
+                      />
+                    )}
+                  </>
                 )}
                 {BEFORE_START.has(selected.state) && (
                   <>

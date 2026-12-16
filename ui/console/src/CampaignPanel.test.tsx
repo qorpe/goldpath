@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AdminClient, type CampaignInfo } from "./adminClient";
-import { CampaignPanel, ceilingProvenance, describeThrottle, formatInZone, inFlightRows, resolveStart, startProblem, toCeiling, toThrottle, zoneReadable } from "./CampaignPanel";
+import { CampaignPanel, ceilingProvenance, describeThrottle, failureRatioNow, formatInZone, inFlightRows, resolveStart, startProblem, suspendPolicy, suspendProblem, toCeiling, toThrottle, zoneReadable } from "./CampaignPanel";
 
 const emptyDraft = {
   tps: "", dailyQuota: "", maxInFlight: "", windowStart: "", windowEnd: "", timeZoneId: "",
@@ -9,6 +9,7 @@ const emptyDraft = {
   excludedDays: [] as string[], endDate: "", maxAttempts: "", clearExcludedDays: false, clearEndDate: false, priority: "",
   startLocal: "", startChoice: "" as "" | "earlier" | "later", clearStartAt: false,
   maxAwaitingAck: "", clearMaxAwaitingAck: false,
+  suspendOnFailureRatio: "", clearSuspendOnFailureRatio: false, suspendWindow: "", suspendMinSample: "",
 };
 
 const campaign = (over: Partial<CampaignInfo> = {}): CampaignInfo => ({
@@ -834,5 +835,236 @@ describe("the campaign governor's remaining doors", () => {
     await open();
     expect(await screen.findByText(`campaign ${campaign().id} could not be opened`)).toBeInTheDocument();
     expect(screen.queryByTestId("campaign-detail")).toBeNull();
+  });
+});
+
+describe("R3.6: auto-suspend and the Suspended state in the governor (S-OPS-03)", () => {
+  const draft = { ...emptyDraft };
+  const reason = "failure ratio 0.52 ≥ 0.30 over 400 outcomes since 10:42:05Z (minimum sample 100); most frequent code TIMEOUT (61%)";
+  const suspended = (over: Partial<CampaignInfo> = {}) =>
+    campaign({
+      state: "Suspended",
+      suspendOnFailureRatio: 0.3,
+      suspendWindow: 1000,
+      suspendMinSample: 100,
+      suspendedReason: reason,
+      failureRatioNow: 0.52,
+      ...over,
+    });
+
+  it("the suspension policy travels only when typed, and turning it off wins over a typed ratio", () => {
+    expect(toThrottle({ ...draft, suspendOnFailureRatio: "0.3", suspendWindow: "500", suspendMinSample: "50" }))
+      .toEqual({ suspendOnFailureRatio: 0.3, suspendWindow: 500, suspendMinSample: 50 });
+    expect(toThrottle({ ...draft, clearSuspendOnFailureRatio: true })).toEqual({ clearSuspendOnFailureRatio: true });
+    expect(toThrottle({ ...draft, suspendOnFailureRatio: "0.3", clearSuspendOnFailureRatio: true })).toEqual({ clearSuspendOnFailureRatio: true });
+    expect(describeThrottle({ suspendOnFailureRatio: 0.3, suspendWindow: 500, suspendMinSample: 50 }))
+      .toBe("suspend at failure ratio 0.3 (the window restarts if it was off), suspend window 500 outcomes, minimum sample 50 outcomes");
+    expect(describeThrottle({ clearSuspendOnFailureRatio: true })).toBe("no auto-suspend");
+  });
+
+  it("a ratio outside (0, 1], or one that is not a number, is named before anything is sent", () => {
+    const current = { suspendWindow: 1000, suspendMinSample: 100 };
+    expect(suspendProblem(draft, current)).toBeNull();
+    for (const ok of ["0.3", "1", "1.0", ".25", "0.001", " 0.5 "]) {
+      expect(suspendProblem({ ...draft, suspendOnFailureRatio: ok }, current)).toBeNull();
+    }
+    // "0,3" is a tr-TR decimal comma: Number() reads it as NaN, which JSON sends as null — the server's "keep".
+    for (const bad of ["0", "0.0", "1.01", "2", "-0.1", "0,3", "abc", ".", "1e-1", "Infinity", "NaN", "0x1"]) {
+      expect(suspendProblem({ ...draft, suspendOnFailureRatio: bad }, current)).toContain(`'${bad.trim()}' is not a number in (0, 1]`);
+    }
+    // Turning auto-suspend off makes the typed ratio irrelevant: nothing of it is sent.
+    expect(suspendProblem({ ...draft, suspendOnFailureRatio: "7", clearSuspendOnFailureRatio: true }, current)).toBeNull();
+  });
+
+  it("the window and the sample are whole numbers of at least one, and the sample fits the window it will have", () => {
+    const current = { suspendWindow: 1000, suspendMinSample: 100 };
+    for (const bad of ["0", "-5", "1.5", "1,5", "ten", "2147483648"]) {
+      expect(suspendProblem({ ...draft, suspendWindow: bad }, current)).toContain(`suspend window '${bad}' is not a whole number`);
+      expect(suspendProblem({ ...draft, suspendMinSample: bad }, current)).toContain(`minimum sample '${bad}' is not a whole number`);
+    }
+    // Against the campaign's current window and sample, and against each other when both are typed.
+    expect(suspendProblem({ ...draft, suspendMinSample: "1001" }, current)).toContain("minimum sample 1001 is larger than the window 1000");
+    expect(suspendProblem({ ...draft, suspendWindow: "99" }, current)).toContain("minimum sample 100 is larger than the window 99");
+    expect(suspendProblem({ ...draft, suspendWindow: "99", suspendMinSample: "99" }, current)).toBeNull();
+    expect(suspendProblem({ ...draft, suspendWindow: "2000", suspendMinSample: "1500" }, current)).toBeNull();
+    expect(suspendProblem({ ...draft, suspendMinSample: "1000" }, current)).toBeNull();
+    // A server that predates R3.6 reports no window: only the typed values are judged.
+    expect(suspendProblem({ ...draft, suspendMinSample: "5000" }, {})).toBeNull();
+  });
+
+  it("the policy and the live ratio in words — off, on, an empty window, and a server that predates them", () => {
+    expect(suspendPolicy(campaign({ suspendOnFailureRatio: null, suspendWindow: 1000, suspendMinSample: 100 })))
+      .toBe("off (failures are counted over a window of 1000 outcomes, but never suspend)");
+    expect(suspendPolicy(suspended())).toBe("at a failure ratio of 0.3 or more, over a window of 1000 outcomes once it holds 100");
+    expect(suspendPolicy(campaign())).toBeNull();
+    expect(failureRatioNow(suspended())).toBe("52.0% of the current window's outcomes failed · suspends at 30.0%");
+    expect(failureRatioNow(campaign({ suspendWindow: 1000, failureRatioNow: 0.125 }))).toBe("12.5% of the current window's outcomes failed");
+    expect(failureRatioNow(campaign({ suspendWindow: 1000, failureRatioNow: null }))).toBe("no outcome in the current window yet");
+    expect(failureRatioNow(campaign())).toBeNull();
+  });
+
+  it("Suspended is a state to filter by, in the pacer's order after Paused", async () => {
+    const seen: string[] = [];
+    const fetcher = (async (input: RequestInfo | URL) => {
+      seen.push(String(input));
+      return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    render(<CampaignPanel client={new AdminClient({ fetcher })} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: /State/ }));
+    const names = (await screen.findAllByRole("menuitemcheckbox")).map((item) => item.textContent ?? "");
+    expect(names.findIndex((n) => n.includes("Suspended"))).toBe(names.findIndex((n) => n.includes("Paused")) + 1);
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: /Suspended/ }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(seen.some((url) => url.includes("state=Suspended"))).toBe(true));
+  });
+
+  it("a suspended campaign says why in the pacer's words, shows the live ratio, and is badged as a danger", async () => {
+    const detail = suspended();
+    const { client: api } = client({ list: [detail], detail });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    const banner = await screen.findByTestId("campaign-suspended");
+    expect(banner).toHaveTextContent(`Suspended by the pacer: ${reason}`);
+    expect(banner).toHaveTextContent("Check the target system, lower the rate if it needs it, then resume — or abort.");
+    expect(screen.getByText("52.0% of the current window's outcomes failed · suspends at 30.0%")).toBeInTheDocument();
+    expect(screen.getByText("at a failure ratio of 0.3 or more, over a window of 1000 outcomes once it holds 100")).toBeInTheDocument();
+    const detailBadge = within(screen.getByTestId("campaign-detail")).getByText("Suspended");
+    expect(detailBadge).toHaveAttribute("data-tone", "danger");
+  });
+
+  it("a suspended campaign with no recorded reason still says it was the pacer", async () => {
+    const detail = suspended({ suspendedReason: null });
+    const { client: api } = client({ list: [detail], detail });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    expect(await screen.findByTestId("campaign-suspended")).toHaveTextContent(
+      "Suspended by the pacer: the failure ratio crossed its threshold (no reason recorded).",
+    );
+  });
+
+  it("a running or paused campaign carries no suspension banner", async () => {
+    for (const state of ["Running", "Paused"]) {
+      const detail = campaign({ state, suspendOnFailureRatio: 0.3, suspendWindow: 1000, suspendMinSample: 100, failureRatioNow: 0.1 });
+      const { client: api } = client({ list: [detail], detail });
+      const { unmount } = render(<CampaignPanel client={api} />);
+      await open();
+      await screen.findByTestId("campaign-detail");
+      expect(screen.queryByTestId("campaign-suspended")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("a suspended campaign offers resume and abort — never pause — and resumes through the frozen route", async () => {
+    const detail = suspended();
+    const { client: api, posted } = client({ list: [detail], detail, verb: { status: 200, body: { ok: true, message: "resumed" } } });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    expect(await screen.findByRole("button", { name: "abort" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "pause" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "resume" }));
+    const dialog = screen.getByRole("alertdialog", { name: "confirm resume" });
+    expect(dialog).toHaveTextContent("The failure-ratio window restarts, so the failures that suspended it cannot suspend it again");
+    await userEvent.click(within(dialog).getByRole("button", { name: "resume" }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].url).toContain(`/goldpath/admin/campaign/${detail.id}/resume`);
+    expect(await screen.findByText("resumed")).toBeInTheDocument();
+  });
+
+  it("a suspended campaign can be throttled before it resumes: the rate and the suspension policy travel, nothing else", async () => {
+    const detail = suspended();
+    const { client: api, posted } = client({ list: [detail], detail, verb: { status: 200, body: { ok: true, message: "policy updated" } } });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    const ratio = await screen.findByLabelText("suspend at failure ratio");
+    expect(ratio.closest("label")).toHaveTextContent("(now 0.3)");
+    expect(screen.getByLabelText("suspend window").closest("label")).toHaveTextContent("(now 1000 outcomes)");
+    expect(screen.getByLabelText("minimum sample").closest("label")).toHaveTextContent("(now 100 outcomes)");
+    await userEvent.type(screen.getByLabelText("tps"), "5");
+    await userEvent.type(ratio, "0.5");
+    await userEvent.type(screen.getByLabelText("minimum sample"), "200");
+
+    await userEvent.click(screen.getByRole("button", { name: "throttle" }));
+    const dialog = screen.getByRole("alertdialog", { name: "confirm throttle" });
+    expect(dialog).toHaveTextContent("5 tps, suspend at failure ratio 0.5 (the window restarts if it was off), minimum sample 200 outcomes");
+    await userEvent.click(within(dialog).getByRole("button", { name: "throttle" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].url).toContain(`/goldpath/admin/campaign/${detail.id}/throttle`);
+    expect(JSON.parse(String(posted[0].body))).toEqual({ tps: 5, suspendOnFailureRatio: 0.5, suspendMinSample: 200 });
+  });
+
+  it("turning auto-suspend off is offered only while a ratio is set, and posts the clear alone", async () => {
+    const detail = campaign({ suspendOnFailureRatio: 0.3, suspendWindow: 1000, suspendMinSample: 100, failureRatioNow: 0.1 });
+    const { client: api, posted } = client({ list: [detail], detail, verb: { status: 200, body: { ok: true, message: "policy updated" } } });
+    const { unmount } = render(<CampaignPanel client={api} />);
+
+    await open();
+    await userEvent.type(await screen.findByLabelText("suspend at failure ratio"), "0.9");
+    await userEvent.click(screen.getByLabelText("turn auto-suspend off"));
+    await userEvent.click(screen.getByRole("button", { name: "throttle" }));
+    const dialog = screen.getByRole("alertdialog", { name: "confirm throttle" });
+    expect(dialog).toHaveTextContent("no auto-suspend");
+    expect(dialog).not.toHaveTextContent("0.9");
+    await userEvent.click(within(dialog).getByRole("button", { name: "throttle" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(JSON.parse(String(posted[0].body))).toEqual({ clearSuspendOnFailureRatio: true });
+    unmount();
+
+    const off = campaign({ suspendOnFailureRatio: null, suspendWindow: 1000, suspendMinSample: 100 });
+    const second = client({ list: [off], detail: off });
+    render(<CampaignPanel client={second.client} />);
+    await open();
+    expect(await screen.findByLabelText("suspend at failure ratio")).toBeInTheDocument();
+    expect(screen.queryByLabelText("turn auto-suspend off")).toBeNull();
+  });
+
+  it("a ratio the server would refuse, or a tr-TR decimal comma, is named and nothing can be sent", async () => {
+    const detail = suspended();
+    const { client: api, posted } = client({ list: [detail], detail });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    const ratio = await screen.findByLabelText("suspend at failure ratio");
+    // A number box hands back "" for what it cannot read ("0,3" here), which is "keep": the box is empty, not a NaN.
+    // suspendProblem refuses the comma itself for any input that does deliver it (the unit test above).
+    await userEvent.type(ratio, "0,3");
+    expect((ratio as HTMLInputElement).value).not.toBe("0,3");
+    for (const bad of ["1.5", "-0.2", "0"]) {
+      await userEvent.clear(ratio);
+      await userEvent.type(ratio, bad);
+      expect(await screen.findByText(`The failure ratio '${bad}' is not a number in (0, 1]`, { exact: false })).toHaveAttribute("role", "alert");
+      expect(screen.queryByRole("button", { name: "throttle" })).toBeNull();
+    }
+    await userEvent.clear(ratio);
+    await userEvent.type(screen.getByLabelText("minimum sample"), "5000");
+    expect(await screen.findByText("minimum sample 5000 is larger than the window 1000", { exact: false })).toHaveAttribute("role", "alert");
+    expect(screen.queryByRole("button", { name: "throttle" })).toBeNull();
+    expect(posted).toHaveLength(0);
+  });
+
+  it("a running campaign shows its suspension policy and the live ratio beside the other numbers", async () => {
+    const detail = campaign({ suspendOnFailureRatio: null, suspendWindow: 1000, suspendMinSample: 100, failureRatioNow: null });
+    const { client: api } = client({ list: [detail], detail });
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    expect(await screen.findByText("off (failures are counted over a window of 1000 outcomes, but never suspend)")).toBeInTheDocument();
+    expect(screen.getByText("no outcome in the current window yet")).toBeInTheDocument();
+  });
+
+  it("a server that predates auto-suspend shows neither the rows nor the boxes — never an invented 'off'", async () => {
+    const { client: api } = client();
+    render(<CampaignPanel client={api} />);
+
+    await open();
+    await screen.findByLabelText("tps");
+    expect(screen.queryByText("Auto-suspend")).toBeNull();
+    expect(screen.queryByText("Failure ratio now")).toBeNull();
+    expect(screen.queryByLabelText("suspend at failure ratio")).toBeNull();
   });
 });
