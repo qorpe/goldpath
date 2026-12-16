@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- [Experimental] opt-in, justified (ADR-0005): GPEXP002 (Goldpath.FileExchange) ship outside the 1.x SemVer promise
+  <!-- [Experimental] opt-in, justified (ADR-0005): GPEXP002 (Goldpath.FileExchange) ships outside the 1.x SemVer promise
        until T22's adopter proof lifts the mark in a 1.x minor (https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#experimental-surfaces). -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);GPEXP002</NoWarn>

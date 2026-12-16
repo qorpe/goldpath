@@ -76,7 +76,8 @@ The mark is an assembly attribute, so every public type and member of the packag
 id wherever a project uses it. The compiler reports it as an **error**, and the message links
 to this page's anchor for the id (`UrlFormat = "…/support-policy.md#{0}"`). A generated app
 that enables either feature, and `goldpath add feature approvals|fileexchange`, already carry
-the opt-in below.
+the opt-in below. The opt-in must hold in every configuration: a `NoWarn` under a `Condition`, or
+one a later `NoWarn` without `$(NoWarn)` replaces, leaves the id an error where it does not apply.
 
 <a id="GPEXP001"></a>
 ### `GPEXP001` — `Goldpath.Approvals`

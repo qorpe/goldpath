@@ -26,7 +26,10 @@ public static class AddFeatureCommand
         // Snapshot BEFORE touching anything: the engine is the acceptance test, and a red
         // engine means the app must come back byte-identical.
         // Deduped once here: ApiProject and PackagesProject are the SAME file in the
-        // vertical-slice layout, two files in clean-architecture.
+        // vertical-slice layout, two files in clean-architecture. ProgramProject and ModelProject
+        // resolve to ApiProject or PackagesProject in every layout the templates produce, so the
+        // Distinct drops them there; they stay listed because an app reshaped by its team may put
+        // Program.cs or the DbContext in a third project, which the opt-in edits as well.
         var touched = new[] { files.ManifestFile, files.ApiProject, files.PackagesProject, files.AppHostProject, files.ProgramFile, files.ModelFile, files.ProgramProject, files.ModelProject, files.AppHostFile, files.PackagesProps, files.SampleCommandFile, files.SampleCommandProject, files.SmokeTestFile, files.SmokeTestProject }
             .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
         var snapshot = touched.ToDictionary(path => path, File.ReadAllText, StringComparer.Ordinal);

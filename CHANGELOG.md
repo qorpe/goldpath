@@ -993,7 +993,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   `PublicAPI.Shipped.txt`/`Unshipped.txt` carry it; no RS diagnostic is suppressed. Generated apps (`--features
   approvals`/`fileexchange`, both layouts, and the worker's `fileexchange`) and `goldpath add feature
   approvals|fileexchange` write the justified opt-in into every project that compiles the types — the CLI's block
-  equals the template's character for character, a test holds it. `scripts/api-review-gate.sh` now also fails, in
+  equals the template's character for character, a test holds it. The CLI places it from the project's XML, as a
+  top-level, unconditioned `PropertyGroup`, and counts an existing opt-in only when it holds in every configuration
+  (no `Condition`, not nested in `Choose` or a `Target`, not replaced by a later `NoWarn`); a project it cannot place
+  the block in is refused with the line to add by hand, never written half-opted-in. `scripts/api-review-gate.sh` now also fails, in
   every mode, unless each experimental package carries exactly one assembly-level mark with its review id and the
   support page's `UrlFormat`, every ledger line carries that id's prefix, the support page holds the id's anchor, and
   no other `Experimental(` appears in any package's source (member-level, shared-list, non-literal or outside Q4's two
