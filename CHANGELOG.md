@@ -997,7 +997,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   every mode, unless each experimental package carries exactly one assembly-level mark with its review id and the
   support page's `UrlFormat`, every ledger line carries that id's prefix, the support page holds the id's anchor, and
   no other `Experimental(` appears in any package's source (member-level, shared-list, non-literal or outside Q4's two
-  packages); its `--selftest` plants 15 such faults.
+  packages); its `--selftest` plants 19 such faults (aliases, verbatim and module-level spellings included). The compiled
+  truth is held too: a test per package reflects its assembly and fails unless it carries exactly one mark, under its
+  id and `UrlFormat`, with no module-, type- or member-level mark, whatever spelling the source used.
 - **The verbs that infer an app's provider refuse an Oracle app in words (#412).** `goldpath add feature`,
   `goldpath add worker` and `goldpath new service` read anything that was not PostgreSQL as SQL Server (or the
   reverse), so on an app generated with `--db oracle` they would have written another provider's code into it. They

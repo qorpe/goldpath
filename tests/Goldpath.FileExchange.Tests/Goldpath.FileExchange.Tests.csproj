@@ -29,6 +29,7 @@
   <ItemGroup>
     <!-- The operator the R1 rule-5 proofs sign in as, shared with the approvals surface's proof. -->
     <Compile Include="../Goldpath.Approvals.Tests/OperatorScheme.cs" Link="Shared/OperatorScheme.cs" />
+    <Compile Include="../Goldpath.Approvals.Tests/ExperimentalMark.cs" Link="Shared/ExperimentalMark.cs" />
   </ItemGroup>
 
 </Project>

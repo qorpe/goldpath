@@ -60,6 +60,9 @@ SUPPORT_PAGE = "docs/guide/support-policy.md"
 URL_FORMAT = "https://github.com/qorpe/goldpath/blob/main/docs/guide/support-policy.md#{0}"
 # Every spelling of the attribute's use: `Experimental(`, `ExperimentalAttribute (`, qualified or not.
 MARK = re.compile(r"\bExperimental(?:Attribute)?\s*\(")
+# The attribute class named anywhere a MARK is not: an alias (`using Exp = …ExperimentalAttribute;`, or a
+# project's `<Using … Alias=…>`) would let a mark be spelled without the word the scan reads.
+CLASS_NAME = re.compile(r"\bExperimentalAttribute\b(?!\s*\()")
 # What may open the attribute list a mark sits in: `[assembly:`, optionally qualified, and nothing else.
 ASSEMBLY_TARGET = re.compile(r"^\[\s*assembly\s*:\s*(?:global::)?(?:System\s*\.\s*Diagnostics\s*\.\s*CodeAnalysis\s*\.\s*)?$")
 LITERAL_ID = re.compile(r'\(\s*"([^"\\]*)"\s*[,)]')
@@ -104,13 +107,13 @@ def ledgers(root):
     return out
 
 
-def package_sources(root, package):
-    """Every .cs file of packages/<package>, build output excluded."""
+def package_sources(root, package, suffixes=(".cs",)):
+    """Every file of packages/<package> with one of the suffixes, build output excluded."""
     top = os.path.join(root, "packages", package)
     for directory, subdirs, files in os.walk(top):
         subdirs[:] = [d for d in subdirs if d not in ("bin", "obj")]
         for name in sorted(files):
-            if name.endswith(".cs"):
+            if name.endswith(suffixes):
                 yield os.path.join(directory, name)
 
 
@@ -120,9 +123,13 @@ def applied_marks(root):
     marks = {}
     base = os.path.join(root, "packages")
     for package in sorted(os.listdir(base)) if os.path.isdir(base) else []:
-        for path in package_sources(root, package):
+        for path in package_sources(root, package, (".cs", ".csproj", ".props", ".targets")):
             with open(path, encoding="utf-8") as f:
                 text = f.read()
+            for m in CLASS_NAME.finditer(text):
+                findings.append(f"{os.path.relpath(path, root)}:{text.count(chr(10), 0, m.start()) + 1}: ExperimentalAttribute named outside a mark (an alias, or a mark this scan cannot read)")
+            if not path.endswith(".cs"):
+                continue
             for m in MARK.finditer(text):
                 where = f"{os.path.relpath(path, root)}:{text.count(chr(10), 0, m.start()) + 1}"
                 opening = text.rfind("[", 0, m.start())
@@ -285,7 +292,7 @@ def selftest():
         # The applied mark's inputs: every package source that names the attribute at all (the scan reads
         # nothing else), and the support page its anchors live on.
         for package in os.listdir("packages"):
-            for src in package_sources(".", package):
+            for src in package_sources(".", package, (".cs", ".csproj", ".props", ".targets")):
                 if "Experimental" in open(src, encoding="utf-8").read():
                     os.makedirs(os.path.join(tmp, os.path.dirname(src)), exist_ok=True)
                     shutil.copy(src, os.path.join(tmp, src))
@@ -400,6 +407,13 @@ def selftest():
         ("a mark in a package outside Q4", {},
          lambda r: source_append(r, P, f'[assembly: global::System.Diagnostics.CodeAnalysis.Experimental("GPEXP001", UrlFormat = "{URL}")]')),
         ("a mark whose id is not a literal", {}, lambda r: rewrite(surface(r, A), '"GPEXP001"', 'Ids.Approvals')),
+        ("a mark whose id is a verbatim string", {}, lambda r: rewrite(surface(r, A), '"GPEXP001"', '@"GPEXP001"')),
+        ("a mark spelled through a using alias", {},
+         lambda r: source_append(r, X, f'using Exp = System.Diagnostics.CodeAnalysis.ExperimentalAttribute;\n[assembly: Exp("GPEXP002", UrlFormat = "{URL}")]')),
+        ("a mark spelled through a project-level using alias", {},
+         lambda r: source_append(r, X, '<Project><ItemGroup><Using Include="System.Diagnostics.CodeAnalysis.ExperimentalAttribute" Alias="Exp" /></ItemGroup></Project>', "Planted.props")),
+        ("a module-level mark", {},
+         lambda r: source_append(r, X, f'[module: System.Diagnostics.CodeAnalysis.Experimental("GPEXP002", UrlFormat = "{URL}")]')),
         ("a mark without its UrlFormat", {}, lambda r: rewrite(surface(r, A), f', UrlFormat = "{URL}"', "")),
         ("a mark whose UrlFormat points elsewhere", {}, lambda r: rewrite(surface(r, X), "support-policy.md#{0}", "support-policy.md")),
         ("a spaced mark naming an id no package has", {},
