@@ -104,7 +104,8 @@ None. The review changes no manifest value. The manifest schema's freeze is API-
 
 There is one id per package so an adopter opts in to each separately. Neither collides: the analyzer
 release files (`AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md`) hold 50 `GP…` ids
-today and no `GPEXP` id. API-11 (#400) applies them.
+today and no `GPEXP` id. API-11 (#400) applies them (2026-12-16), and `scripts/api-review-gate.sh` holds
+the applied marks equal to these ids.
 
 **The lift condition, stated once (API-5, #394).** `[Experimental]` comes off a package in a 1.x minor when
 its open thread's proof has run: [T21](../strategy/open-threads.md) for `Goldpath.Approvals` (one real
@@ -171,8 +172,13 @@ a promise.
 | `--list-non-keep` | nothing: it prints the owner's reading list for API-13 |
 | `--selftest` | the gate itself: each fault is planted in a scratch copy and must go red, while the unplanted copy, a match across one `[ID]` prefix and an applied review stay green; the applied review is checked in every mode `gates` runs after API-14 |
 
-- **Matching** strips one leading `[ID]` prefix on both sides, because PublicApiAnalyzers 5.x may
-  prefix experimental members. Whether it does is measured in API-11 (#400).
+- **Matching** strips one leading `[ID]` prefix on both sides, because PublicApiAnalyzers 5.x
+  prefixes experimental members: measured in API-11 (#400), 5.6.0 wants the prefix on every line of
+  an assembly marked `[assembly: Experimental]`.
+- **The applied marks** (API-11, #400), in every mode: each experimental package carries exactly one
+  assembly-level mark with its §4 id and the support page's `UrlFormat`, every ledger line carries
+  the id's prefix, the support page holds the id's anchor, and no other `Experimental(` appears in
+  any package's source.
 - **Each review part's bar** is `--require-complete --package <its packages>` green at its commit.
 - **API-13 adds** `--require-complete` (all packages) to `gates`.
 - **API-14 adds** `--require-applied`; report and `--require-complete` stay in `gates` beside it.

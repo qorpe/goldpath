@@ -26,6 +26,12 @@ public sealed class AppFiles
     /// <summary>The DbContext file carrying the model anchor.</summary>
     public required string ModelFile { get; init; }
 
+    /// <summary>The csproj that compiles <see cref="ProgramFile"/> — the nearest one above it.</summary>
+    public string? ProgramProject { get; init; }
+
+    /// <summary>The csproj that compiles <see cref="ModelFile"/> — the nearest one above it.</summary>
+    public string? ModelProject { get; init; }
+
     /// <summary>The AppHost composition file carrying the resources/references anchors.</summary>
     public required string AppHostFile { get; init; }
 
@@ -86,6 +92,7 @@ public sealed class AppFiles
         var sample = samples.Count == 1 ? samples[0] : null;
         var smokes = FindByContent(appRoot, "*.cs", SmokeClientLine);
         var smoke = smokes.Count == 1 ? smokes[0] : null;
+        string programFile, modelFile;   // assigned in the initializer, in its order, so a missing anchor still fails in the order it always did
 
         return new AppFiles
         {
@@ -103,8 +110,10 @@ public sealed class AppFiles
             }), "Api csproj", "Microsoft.NET.Sdk.Web"),
             PackagesProject = Single(projects.Where(p => !File.ReadAllText(p).Contains("IsAspireHost", StringComparison.Ordinal)), "packages csproj", Anchors.Packages),
             AppHostProject = Single(projects.Where(p => File.ReadAllText(p).Contains("IsAspireHost", StringComparison.Ordinal)), "AppHost csproj", Anchors.Packages),
-            ProgramFile = Single(sources, "Program.cs", Anchors.Registrations),
-            ModelFile = Single(models, "DbContext", Anchors.Model),
+            ProgramFile = programFile = Single(sources, "Program.cs", Anchors.Registrations),
+            ModelFile = modelFile = Single(models, "DbContext", Anchors.Model),
+            ProgramProject = OwningProject(programFile, appRoot),
+            ModelProject = OwningProject(modelFile, appRoot),
             AppHostFile = Single(hosts, "AppHost.cs", Anchors.Resources),
             ManifestFile = manifest,
             PackagesProps = File.Exists(Path.Combine(appRoot, "Directory.Packages.props")) ? Path.Combine(appRoot, "Directory.Packages.props") : null,

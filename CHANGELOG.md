@@ -983,6 +983,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   empty matrix that passes. `stryker/README.md` and the release checklist name it.
 
 ### Changed
+- **`Goldpath.Approvals` and `Goldpath.FileExchange` ship under `[Experimental]` (GA readiness Q4; API-11, #400) —
+  an adopter step.** Each package carries the BCL's `[assembly: Experimental]` under its own id, `GPEXP001` (Approvals)
+  and `GPEXP002` (FileExchange), linking to its anchor in `docs/guide/support-policy.md`. Using either package now
+  raises its id as a compile-time ERROR until the project opts in with `<NoWarn>$(NoWarn);GPEXP00n</NoWarn>`; the
+  upgrade step is in `docs/upgrades/1.0.0-rc.1.md`. The surface is outside the 1.x SemVer promise until T21's and
+  T22's adopter proofs run, and a 1.x minor then deletes the mark. Measured: PublicApiAnalyzers 5.6.0 requires the
+  `[GPEXP00n]` prefix on every ledger line of an experimental assembly (RS0016/RS0017 without it), so both packages'
+  `PublicAPI.Shipped.txt`/`Unshipped.txt` carry it; no RS diagnostic is suppressed. Generated apps (`--features
+  approvals`/`fileexchange`, both layouts, and the worker's `fileexchange`) and `goldpath add feature
+  approvals|fileexchange` write the justified opt-in into every project that compiles the types — the CLI's block
+  equals the template's character for character, a test holds it. `scripts/api-review-gate.sh` now also fails, in
+  every mode, unless each experimental package carries exactly one assembly-level mark with its review id and the
+  support page's `UrlFormat`, every ledger line carries that id's prefix, the support page holds the id's anchor, and
+  no other `Experimental(` appears in any package's source (member-level, shared-list, non-literal or outside Q4's two
+  packages); its `--selftest` plants 15 such faults.
 - **The verbs that infer an app's provider refuse an Oracle app in words (#412).** `goldpath add feature`,
   `goldpath add worker` and `goldpath new service` read anything that was not PostgreSQL as SQL Server (or the
   reverse), so on an app generated with `--db oracle` they would have written another provider's code into it. They

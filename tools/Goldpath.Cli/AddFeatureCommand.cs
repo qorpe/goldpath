@@ -27,7 +27,7 @@ public static class AddFeatureCommand
         // engine means the app must come back byte-identical.
         // Deduped once here: ApiProject and PackagesProject are the SAME file in the
         // vertical-slice layout, two files in clean-architecture.
-        var touched = new[] { files.ManifestFile, files.ApiProject, files.PackagesProject, files.AppHostProject, files.ProgramFile, files.ModelFile, files.AppHostFile, files.PackagesProps, files.SampleCommandFile, files.SampleCommandProject, files.SmokeTestFile, files.SmokeTestProject }
+        var touched = new[] { files.ManifestFile, files.ApiProject, files.PackagesProject, files.AppHostProject, files.ProgramFile, files.ModelFile, files.ProgramProject, files.ModelProject, files.AppHostFile, files.PackagesProps, files.SampleCommandFile, files.SampleCommandProject, files.SmokeTestFile, files.SmokeTestProject }
             .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
         var snapshot = touched.ToDictionary(path => path, File.ReadAllText, StringComparer.Ordinal);
 
@@ -153,6 +153,22 @@ public static class AddFeatureCommand
 
         AddMissingReferences(files.PackagesProject, plan.ApiPackages);
         AddMissingReferences(files.AppHostProject, plan.AppHostPackages);
+
+        // An [Experimental] package raises its id as an ERROR wherever its types are used: in the
+        // project that references it, in the one compiling Program.cs and in the one compiling the
+        // DbContext — one project in vertical-slice, up to three in clean-architecture.
+        if (plan.ExperimentalOptIns.Count > 0)
+        {
+            foreach (var project in new[] { files.PackagesProject, files.ProgramProject, files.ModelProject }.OfType<string>().Distinct(StringComparer.Ordinal))
+            {
+                var text = File.ReadAllText(project);
+                var edited = plan.ExperimentalOptIns.Aggregate(text, ExperimentalOptIn.Ensure);
+                if (!ReferenceEquals(edited, text))
+                {
+                    File.WriteAllText(project, edited);
+                }
+            }
+        }
 
         var program = File.ReadAllText(files.ProgramFile);
         foreach (var marker in plan.RemoveFromProgram)

@@ -1,372 +1,372 @@
 #nullable enable
-Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.Applied = 0 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.FourEyesViolation = 3 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.NotFound = 1 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.NotPending = 2 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.WrongRole = 4 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDelegation
-Goldpath.GoldpathApprovalDelegation.From.get -> string!
-Goldpath.GoldpathApprovalDelegation.From.init -> void
-Goldpath.GoldpathApprovalDelegation.GoldpathApprovalDelegation(string! From, string! To, System.DateTimeOffset Until) -> void
-Goldpath.GoldpathApprovalDelegation.To.get -> string!
-Goldpath.GoldpathApprovalDelegation.To.init -> void
-Goldpath.GoldpathApprovalDelegation.Until.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalDelegation.Until.init -> void
-Goldpath.GoldpathApprovalEngine
-Goldpath.GoldpathApprovalEngine.DecideAsync(System.Guid id, string! decidedBy, string! deciderRole, bool granted, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalDecisionOutcome>!
-Goldpath.GoldpathApprovalEngine.DelegateAsync(string! from, string! to, System.TimeSpan window, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathApprovalEngine.EscalateOverdueAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-Goldpath.GoldpathApprovalEngine.GoldpathApprovalEngine(Goldpath.GoldpathApprovalsOptions! options, Goldpath.IGoldpathApprovalStore! store, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Goldpath.GoldpathApprovalEngine!>! logger, Goldpath.IIntegrationEventPublisher? publisher = null) -> void
-Goldpath.GoldpathApprovalEngine.RequestAsync(string! ladderName, string! subject, decimal amount, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest!>!
-Goldpath.GoldpathApprovalEngine.WorklistAsync(string! identity, string! role, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathApprovalEscalated
-Goldpath.GoldpathApprovalEscalated.ApprovalId.get -> System.Guid
-Goldpath.GoldpathApprovalEscalated.ApprovalId.init -> void
-Goldpath.GoldpathApprovalEscalated.FromRole.get -> string!
-Goldpath.GoldpathApprovalEscalated.FromRole.init -> void
-Goldpath.GoldpathApprovalEscalated.GoldpathApprovalEscalated(System.Guid ApprovalId, string! Ladder, string! Subject, string! FromRole, string! ToRole) -> void
-Goldpath.GoldpathApprovalEscalated.Ladder.get -> string!
-Goldpath.GoldpathApprovalEscalated.Ladder.init -> void
-Goldpath.GoldpathApprovalEscalated.Subject.get -> string!
-Goldpath.GoldpathApprovalEscalated.Subject.init -> void
-Goldpath.GoldpathApprovalEscalated.ToRole.get -> string!
-Goldpath.GoldpathApprovalEscalated.ToRole.init -> void
-Goldpath.GoldpathApprovalExpired
-Goldpath.GoldpathApprovalExpired.ApprovalId.get -> System.Guid
-Goldpath.GoldpathApprovalExpired.ApprovalId.init -> void
-Goldpath.GoldpathApprovalExpired.AtRole.get -> string!
-Goldpath.GoldpathApprovalExpired.AtRole.init -> void
-Goldpath.GoldpathApprovalExpired.GoldpathApprovalExpired(System.Guid ApprovalId, string! Ladder, string! Subject, string! AtRole) -> void
-Goldpath.GoldpathApprovalExpired.Ladder.get -> string!
-Goldpath.GoldpathApprovalExpired.Ladder.init -> void
-Goldpath.GoldpathApprovalExpired.Subject.get -> string!
-Goldpath.GoldpathApprovalExpired.Subject.init -> void
-Goldpath.GoldpathApprovalGranted
-Goldpath.GoldpathApprovalGranted.ApprovalId.get -> System.Guid
-Goldpath.GoldpathApprovalGranted.ApprovalId.init -> void
-Goldpath.GoldpathApprovalGranted.DecidedBy.get -> string!
-Goldpath.GoldpathApprovalGranted.DecidedBy.init -> void
-Goldpath.GoldpathApprovalGranted.GoldpathApprovalGranted(System.Guid ApprovalId, string! Ladder, string! Subject, string! DecidedBy) -> void
-Goldpath.GoldpathApprovalGranted.Ladder.get -> string!
-Goldpath.GoldpathApprovalGranted.Ladder.init -> void
-Goldpath.GoldpathApprovalGranted.Subject.get -> string!
-Goldpath.GoldpathApprovalGranted.Subject.init -> void
-Goldpath.GoldpathApprovalLadder
-Goldpath.GoldpathApprovalLadder.Above(Goldpath.GoldpathApprovalRung! rung) -> Goldpath.GoldpathApprovalRung?
-Goldpath.GoldpathApprovalLadder.Name.get -> string!
-Goldpath.GoldpathApprovalLadder.Route(decimal amount) -> Goldpath.GoldpathApprovalRung!
-Goldpath.GoldpathApprovalLadder.Rungs.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRung!>!
-Goldpath.GoldpathApprovalLadderBuilder
-Goldpath.GoldpathApprovalLadderBuilder.Rung(string! role, decimal upToInclusive, System.TimeSpan escalateAfter, int requiredApprovals = 1) -> Goldpath.GoldpathApprovalLadderBuilder!
-Goldpath.GoldpathApprovalLadderBuilder.TopRung(string! role, System.TimeSpan escalateAfter, int requiredApprovals = 1) -> Goldpath.GoldpathApprovalLadderBuilder!
-Goldpath.GoldpathApprovalRejected
-Goldpath.GoldpathApprovalRejected.ApprovalId.get -> System.Guid
-Goldpath.GoldpathApprovalRejected.ApprovalId.init -> void
-Goldpath.GoldpathApprovalRejected.DecidedBy.get -> string!
-Goldpath.GoldpathApprovalRejected.DecidedBy.init -> void
-Goldpath.GoldpathApprovalRejected.GoldpathApprovalRejected(System.Guid ApprovalId, string! Ladder, string! Subject, string! DecidedBy, string! Reason) -> void
-Goldpath.GoldpathApprovalRejected.Ladder.get -> string!
-Goldpath.GoldpathApprovalRejected.Ladder.init -> void
-Goldpath.GoldpathApprovalRejected.Reason.get -> string!
-Goldpath.GoldpathApprovalRejected.Reason.init -> void
-Goldpath.GoldpathApprovalRejected.Subject.get -> string!
-Goldpath.GoldpathApprovalRejected.Subject.init -> void
-Goldpath.GoldpathApprovalRequest
-Goldpath.GoldpathApprovalRequest.Amount.get -> decimal
-Goldpath.GoldpathApprovalRequest.Amount.init -> void
-Goldpath.GoldpathApprovalRequest.DecidedBy.get -> string?
-Goldpath.GoldpathApprovalRequest.DecidedBy.set -> void
-Goldpath.GoldpathApprovalRequest.GoldpathApprovalRequest() -> void
-Goldpath.GoldpathApprovalRequest.Id.get -> System.Guid
-Goldpath.GoldpathApprovalRequest.Id.init -> void
-Goldpath.GoldpathApprovalRequest.Ladder.get -> string!
-Goldpath.GoldpathApprovalRequest.Ladder.init -> void
-Goldpath.GoldpathApprovalRequest.PendingRole.get -> string!
-Goldpath.GoldpathApprovalRequest.PendingRole.set -> void
-Goldpath.GoldpathApprovalRequest.PendingSince.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalRequest.PendingSince.set -> void
-Goldpath.GoldpathApprovalRequest.Reason.get -> string?
-Goldpath.GoldpathApprovalRequest.Reason.set -> void
-Goldpath.GoldpathApprovalRequest.RequestedAt.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalRequest.RequestedAt.init -> void
-Goldpath.GoldpathApprovalRequest.RequestedBy.get -> string!
-Goldpath.GoldpathApprovalRequest.RequestedBy.init -> void
-Goldpath.GoldpathApprovalRequest.Status.get -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalRequest.Status.set -> void
-Goldpath.GoldpathApprovalRequest.Subject.get -> string!
-Goldpath.GoldpathApprovalRequest.Subject.init -> void
-Goldpath.GoldpathApprovalRequest.Trail.get -> System.Collections.Generic.List<Goldpath.GoldpathApprovalTrailEntry!>!
-Goldpath.GoldpathApprovalRequested
-Goldpath.GoldpathApprovalRequested.Amount.get -> decimal
-Goldpath.GoldpathApprovalRequested.Amount.init -> void
-Goldpath.GoldpathApprovalRequested.ApprovalId.get -> System.Guid
-Goldpath.GoldpathApprovalRequested.ApprovalId.init -> void
-Goldpath.GoldpathApprovalRequested.GoldpathApprovalRequested(System.Guid ApprovalId, string! Ladder, string! Subject, decimal Amount, string! PendingRole) -> void
-Goldpath.GoldpathApprovalRequested.Ladder.get -> string!
-Goldpath.GoldpathApprovalRequested.Ladder.init -> void
-Goldpath.GoldpathApprovalRequested.PendingRole.get -> string!
-Goldpath.GoldpathApprovalRequested.PendingRole.init -> void
-Goldpath.GoldpathApprovalRequested.Subject.get -> string!
-Goldpath.GoldpathApprovalRequested.Subject.init -> void
-Goldpath.GoldpathApprovalRung
-Goldpath.GoldpathApprovalRung.EscalateAfter.get -> System.TimeSpan
-Goldpath.GoldpathApprovalRung.EscalateAfter.init -> void
-Goldpath.GoldpathApprovalRung.GoldpathApprovalRung(string! Role, decimal? UpToInclusive, System.TimeSpan EscalateAfter, int RequiredApprovals = 1) -> void
-Goldpath.GoldpathApprovalRung.RequiredApprovals.get -> int
-Goldpath.GoldpathApprovalRung.RequiredApprovals.init -> void
-Goldpath.GoldpathApprovalRung.Role.get -> string!
-Goldpath.GoldpathApprovalRung.Role.init -> void
-Goldpath.GoldpathApprovalRung.UpToInclusive.get -> decimal?
-Goldpath.GoldpathApprovalRung.UpToInclusive.init -> void
-Goldpath.GoldpathApprovalsExtensions
-Goldpath.GoldpathApprovalsOptions
-Goldpath.GoldpathApprovalsOptions.AddLadder(string! name, System.Action<Goldpath.GoldpathApprovalLadderBuilder!>! configure) -> Goldpath.GoldpathApprovalsOptions!
-Goldpath.GoldpathApprovalsOptions.GoldpathApprovalsOptions() -> void
-Goldpath.GoldpathApprovalsOptions.Ladders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Goldpath.GoldpathApprovalLadder!>!
-Goldpath.GoldpathApprovalsOptions.MaxDelegationWindow.get -> System.TimeSpan
-Goldpath.GoldpathApprovalsOptions.MaxDelegationWindow.set -> void
-Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalStatus.Expired = 3 -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalStatus.Granted = 1 -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalStatus.Pending = 0 -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalStatus.Rejected = 2 -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalTrailEntry
-Goldpath.GoldpathApprovalTrailEntry.Action.get -> string!
-Goldpath.GoldpathApprovalTrailEntry.Action.init -> void
-Goldpath.GoldpathApprovalTrailEntry.Actor.get -> string!
-Goldpath.GoldpathApprovalTrailEntry.Actor.init -> void
-Goldpath.GoldpathApprovalTrailEntry.At.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalTrailEntry.At.init -> void
-Goldpath.GoldpathApprovalTrailEntry.Detail.get -> string!
-Goldpath.GoldpathApprovalTrailEntry.Detail.init -> void
-Goldpath.GoldpathApprovalTrailEntry.GoldpathApprovalTrailEntry(System.DateTimeOffset At, string! Actor, string! Action, string! Detail) -> void
-Goldpath.GoldpathInMemoryApprovalStore
-Goldpath.GoldpathInMemoryApprovalStore.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryApprovalStore.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryApprovalStore.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
-Goldpath.GoldpathInMemoryApprovalStore.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
-Goldpath.GoldpathInMemoryApprovalStore.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathInMemoryApprovalStore.GoldpathInMemoryApprovalStore() -> void
-Goldpath.GoldpathInMemoryApprovalStore.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathApprovalStore
-Goldpath.IGoldpathApprovalStore.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathApprovalStore.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathApprovalStore.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
-Goldpath.IGoldpathApprovalStore.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
-Goldpath.IGoldpathApprovalStore.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.IGoldpathApprovalStore.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Goldpath.GoldpathApprovalsExtensions.AddGoldpathApprovals<TBuilder>(this TBuilder builder, System.Action<Goldpath.GoldpathApprovalsOptions!>! configure) -> TBuilder
-Goldpath.GoldpathApprovalDelegationRow
-Goldpath.GoldpathApprovalDelegationRow.GoldpathApprovalDelegationRow() -> void
-Goldpath.GoldpathApprovalDelegationRow.Id.get -> long
-Goldpath.GoldpathApprovalDelegationRow.Id.set -> void
-Goldpath.GoldpathApprovalDelegationRow.From.get -> string!
-Goldpath.GoldpathApprovalDelegationRow.From.set -> void
-Goldpath.GoldpathApprovalDelegationRow.To.get -> string!
-Goldpath.GoldpathApprovalDelegationRow.To.set -> void
-Goldpath.GoldpathApprovalDelegationRow.Until.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalDelegationRow.Until.set -> void
-Goldpath.GoldpathApprovalModelExtensions
-static Goldpath.GoldpathApprovalModelExtensions.AddGoldpathApprovalModel(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-Goldpath.GoldpathEfApprovalStore<TContext>
-Goldpath.GoldpathEfApprovalStore<TContext>.GoldpathEfApprovalStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
-Goldpath.GoldpathEfApprovalStore<TContext>.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfApprovalStore<TContext>.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
-Goldpath.GoldpathEfApprovalStore<TContext>.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfApprovalStore<TContext>.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathEfApprovalStore<TContext>.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfApprovalStore<TContext>.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
-static Goldpath.GoldpathApprovalsExtensions.AddGoldpathApprovals<TBuilder, TContext>(this TBuilder builder, System.Action<Goldpath.GoldpathApprovalsOptions!>! configure) -> TBuilder
-Goldpath.GoldpathApprovalStatus.Withdrawn = 4 -> Goldpath.GoldpathApprovalStatus
-Goldpath.GoldpathApprovalDecisionOutcome.AlreadySigned = 5 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.ReasonRequired = 6 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalDecisionOutcome.NotRequester = 7 -> Goldpath.GoldpathApprovalDecisionOutcome
-Goldpath.GoldpathApprovalRequest.SupersedesId.get -> System.Guid?
-Goldpath.GoldpathApprovalRequest.SupersedesId.init -> void
-Goldpath.GoldpathApprovalSignature
-Goldpath.GoldpathApprovalSignature.GoldpathApprovalSignature(System.Guid RequestId, string! SignedBy, string! Role, System.DateTimeOffset At) -> void
-Goldpath.GoldpathApprovalSignature.RequestId.get -> System.Guid
-Goldpath.GoldpathApprovalSignature.RequestId.init -> void
-Goldpath.GoldpathApprovalSignature.SignedBy.get -> string!
-Goldpath.GoldpathApprovalSignature.SignedBy.init -> void
-Goldpath.GoldpathApprovalSignature.Role.get -> string!
-Goldpath.GoldpathApprovalSignature.Role.init -> void
-Goldpath.GoldpathApprovalSignature.At.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalSignature.At.init -> void
-Goldpath.GoldpathApprovalEngine.WithdrawAsync(System.Guid id, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalDecisionOutcome>!
-Goldpath.GoldpathApprovalEngine.ResubmitAsync(System.Guid rejectedId, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest!>!
-Goldpath.IGoldpathApprovalStore.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.IGoldpathApprovalStore.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
-Goldpath.GoldpathInMemoryApprovalStore.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathInMemoryApprovalStore.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
-Goldpath.GoldpathEfApprovalStore<TContext>.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathEfApprovalStore<TContext>.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
-Goldpath.GoldpathApprovalSignatureRow
-Goldpath.GoldpathApprovalSignatureRow.GoldpathApprovalSignatureRow() -> void
-Goldpath.GoldpathApprovalSignatureRow.Id.get -> long
-Goldpath.GoldpathApprovalSignatureRow.Id.set -> void
-Goldpath.GoldpathApprovalSignatureRow.RequestId.get -> System.Guid
-Goldpath.GoldpathApprovalSignatureRow.RequestId.set -> void
-Goldpath.GoldpathApprovalSignatureRow.SignedBy.get -> string!
-Goldpath.GoldpathApprovalSignatureRow.SignedBy.set -> void
-Goldpath.GoldpathApprovalSignatureRow.Role.get -> string!
-Goldpath.GoldpathApprovalSignatureRow.Role.set -> void
-Goldpath.GoldpathApprovalSignatureRow.At.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalSignatureRow.At.set -> void
-Goldpath.GoldpathApprovalEscalationJob
-Goldpath.GoldpathApprovalEscalationJob.GoldpathApprovalEscalationJob(Goldpath.GoldpathApprovalEngine! engine) -> void
-Goldpath.GoldpathApprovalEscalationJob.PlanAsync(Goldpath.GoldpathJobContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Goldpath.GoldpathJobPlan!>!
-Goldpath.GoldpathApprovalEscalationJob.ExecuteChunkAsync(Goldpath.GoldpathJobChunk! chunk, Goldpath.GoldpathJobContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Goldpath.GoldpathApprovalsJobsExtensions
-static Goldpath.GoldpathApprovalsJobsExtensions.AddGoldpathApprovalsJobs(this Goldpath.GoldpathJobsOptions! jobs, string! escalationCron = "0 */5 * * * ?", System.TimeSpan? deadline = null) -> Goldpath.GoldpathJobsOptions!
-Goldpath.GoldpathApprovalsMetrics
-Goldpath.IGoldpathApprovalStore.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathInMemoryApprovalStore.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathEfApprovalStore<TContext>.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
-Goldpath.GoldpathApprovalsAdminService
-Goldpath.GoldpathApprovalsAdminService.GoldpathApprovalsAdminService(Goldpath.IGoldpathApprovalStore! store, Goldpath.GoldpathApprovalsOptions! options) -> void
-Goldpath.GoldpathApprovalsAdminService.GetRequestsAsync(string![]? status, string![]? ladder, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequestInfo!>!>!
-Goldpath.GoldpathApprovalsAdminService.GetRequestAsync(System.Guid id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequestDetail?>!
-Goldpath.GoldpathApprovalsAdminEndpoints
-static Goldpath.GoldpathApprovalsAdminEndpoints.MapGoldpathApprovalsAdmin(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "/goldpath/admin/approvals", bool exposeUnsecured = false) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
-Goldpath.GoldpathApprovalDecisionRequest
-Goldpath.GoldpathApprovalDecisionRequest.GoldpathApprovalDecisionRequest(string! Role, string? Reason) -> void
-Goldpath.GoldpathApprovalDecisionRequest.Role.get -> string!
-Goldpath.GoldpathApprovalDecisionRequest.Role.init -> void
-Goldpath.GoldpathApprovalDecisionRequest.Reason.get -> string?
-Goldpath.GoldpathApprovalDecisionRequest.Reason.init -> void
-Goldpath.GoldpathApprovalRequestInfo
-Goldpath.GoldpathApprovalRequestInfo.GoldpathApprovalRequestInfo(System.Guid Id, string! Ladder, string! Subject, decimal Amount, string! RequestedBy, System.DateTimeOffset RequestedAt, string! PendingRole, System.DateTimeOffset PendingSince, string! Status, string? DecidedBy, string? Reason, System.Guid? SupersedesId, int SignatureCount, int RequiredApprovals) -> void
-Goldpath.GoldpathApprovalRequestInfo.Id.get -> System.Guid
-Goldpath.GoldpathApprovalRequestInfo.Id.init -> void
-Goldpath.GoldpathApprovalRequestInfo.Ladder.get -> string!
-Goldpath.GoldpathApprovalRequestInfo.Ladder.init -> void
-Goldpath.GoldpathApprovalRequestInfo.Subject.get -> string!
-Goldpath.GoldpathApprovalRequestInfo.Subject.init -> void
-Goldpath.GoldpathApprovalRequestInfo.Amount.get -> decimal
-Goldpath.GoldpathApprovalRequestInfo.Amount.init -> void
-Goldpath.GoldpathApprovalRequestInfo.RequestedBy.get -> string!
-Goldpath.GoldpathApprovalRequestInfo.RequestedBy.init -> void
-Goldpath.GoldpathApprovalRequestInfo.RequestedAt.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalRequestInfo.RequestedAt.init -> void
-Goldpath.GoldpathApprovalRequestInfo.PendingRole.get -> string!
-Goldpath.GoldpathApprovalRequestInfo.PendingRole.init -> void
-Goldpath.GoldpathApprovalRequestInfo.PendingSince.get -> System.DateTimeOffset
-Goldpath.GoldpathApprovalRequestInfo.PendingSince.init -> void
-Goldpath.GoldpathApprovalRequestInfo.Status.get -> string!
-Goldpath.GoldpathApprovalRequestInfo.Status.init -> void
-Goldpath.GoldpathApprovalRequestInfo.DecidedBy.get -> string?
-Goldpath.GoldpathApprovalRequestInfo.DecidedBy.init -> void
-Goldpath.GoldpathApprovalRequestInfo.Reason.get -> string?
-Goldpath.GoldpathApprovalRequestInfo.Reason.init -> void
-Goldpath.GoldpathApprovalRequestInfo.SupersedesId.get -> System.Guid?
-Goldpath.GoldpathApprovalRequestInfo.SupersedesId.init -> void
-Goldpath.GoldpathApprovalRequestInfo.SignatureCount.get -> int
-Goldpath.GoldpathApprovalRequestInfo.SignatureCount.init -> void
-Goldpath.GoldpathApprovalRequestInfo.RequiredApprovals.get -> int
-Goldpath.GoldpathApprovalRequestInfo.RequiredApprovals.init -> void
-Goldpath.GoldpathApprovalRequestDetail
-Goldpath.GoldpathApprovalRequestDetail.GoldpathApprovalRequestDetail(Goldpath.GoldpathApprovalRequestInfo! Request, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>! Trail, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>! Signatures) -> void
-Goldpath.GoldpathApprovalRequestDetail.Request.get -> Goldpath.GoldpathApprovalRequestInfo!
-Goldpath.GoldpathApprovalRequestDetail.Request.init -> void
-Goldpath.GoldpathApprovalRequestDetail.Trail.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>!
-Goldpath.GoldpathApprovalRequestDetail.Trail.init -> void
-Goldpath.GoldpathApprovalRequestDetail.Signatures.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!
-Goldpath.GoldpathApprovalRequestDetail.Signatures.init -> void
-Goldpath.GoldpathApprovalDecisionRequest.<Clone>$() -> Goldpath.GoldpathApprovalDecisionRequest!
-Goldpath.GoldpathApprovalDecisionRequest.Deconstruct(out string! Role, out string? Reason) -> void
-Goldpath.GoldpathApprovalDecisionRequest.Equals(Goldpath.GoldpathApprovalDecisionRequest? other) -> bool
-Goldpath.GoldpathApprovalDelegation.<Clone>$() -> Goldpath.GoldpathApprovalDelegation!
-Goldpath.GoldpathApprovalDelegation.Deconstruct(out string! From, out string! To, out System.DateTimeOffset Until) -> void
-Goldpath.GoldpathApprovalDelegation.Equals(Goldpath.GoldpathApprovalDelegation? other) -> bool
-Goldpath.GoldpathApprovalEscalated.<Clone>$() -> Goldpath.GoldpathApprovalEscalated!
-Goldpath.GoldpathApprovalEscalated.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! FromRole, out string! ToRole) -> void
-Goldpath.GoldpathApprovalEscalated.Equals(Goldpath.GoldpathApprovalEscalated? other) -> bool
-Goldpath.GoldpathApprovalExpired.<Clone>$() -> Goldpath.GoldpathApprovalExpired!
-Goldpath.GoldpathApprovalExpired.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! AtRole) -> void
-Goldpath.GoldpathApprovalExpired.Equals(Goldpath.GoldpathApprovalExpired? other) -> bool
-Goldpath.GoldpathApprovalGranted.<Clone>$() -> Goldpath.GoldpathApprovalGranted!
-Goldpath.GoldpathApprovalGranted.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! DecidedBy) -> void
-Goldpath.GoldpathApprovalGranted.Equals(Goldpath.GoldpathApprovalGranted? other) -> bool
-Goldpath.GoldpathApprovalRejected.<Clone>$() -> Goldpath.GoldpathApprovalRejected!
-Goldpath.GoldpathApprovalRejected.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! DecidedBy, out string! Reason) -> void
-Goldpath.GoldpathApprovalRejected.Equals(Goldpath.GoldpathApprovalRejected? other) -> bool
-Goldpath.GoldpathApprovalRequestDetail.<Clone>$() -> Goldpath.GoldpathApprovalRequestDetail!
-Goldpath.GoldpathApprovalRequestDetail.Deconstruct(out Goldpath.GoldpathApprovalRequestInfo! Request, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>! Trail, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>! Signatures) -> void
-Goldpath.GoldpathApprovalRequestDetail.Equals(Goldpath.GoldpathApprovalRequestDetail? other) -> bool
-Goldpath.GoldpathApprovalRequestInfo.<Clone>$() -> Goldpath.GoldpathApprovalRequestInfo!
-Goldpath.GoldpathApprovalRequestInfo.Deconstruct(out System.Guid Id, out string! Ladder, out string! Subject, out decimal Amount, out string! RequestedBy, out System.DateTimeOffset RequestedAt, out string! PendingRole, out System.DateTimeOffset PendingSince, out string! Status, out string? DecidedBy, out string? Reason, out System.Guid? SupersedesId, out int SignatureCount, out int RequiredApprovals) -> void
-Goldpath.GoldpathApprovalRequestInfo.Equals(Goldpath.GoldpathApprovalRequestInfo? other) -> bool
-Goldpath.GoldpathApprovalRequested.<Clone>$() -> Goldpath.GoldpathApprovalRequested!
-Goldpath.GoldpathApprovalRequested.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out decimal Amount, out string! PendingRole) -> void
-Goldpath.GoldpathApprovalRequested.Equals(Goldpath.GoldpathApprovalRequested? other) -> bool
-Goldpath.GoldpathApprovalRung.<Clone>$() -> Goldpath.GoldpathApprovalRung!
-Goldpath.GoldpathApprovalRung.Deconstruct(out string! Role, out decimal? UpToInclusive, out System.TimeSpan EscalateAfter, out int RequiredApprovals) -> void
-Goldpath.GoldpathApprovalRung.Equals(Goldpath.GoldpathApprovalRung? other) -> bool
-Goldpath.GoldpathApprovalSignature.<Clone>$() -> Goldpath.GoldpathApprovalSignature!
-Goldpath.GoldpathApprovalSignature.Deconstruct(out System.Guid RequestId, out string! SignedBy, out string! Role, out System.DateTimeOffset At) -> void
-Goldpath.GoldpathApprovalSignature.Equals(Goldpath.GoldpathApprovalSignature? other) -> bool
-Goldpath.GoldpathApprovalTrailEntry.<Clone>$() -> Goldpath.GoldpathApprovalTrailEntry!
-Goldpath.GoldpathApprovalTrailEntry.Deconstruct(out System.DateTimeOffset At, out string! Actor, out string! Action, out string! Detail) -> void
-Goldpath.GoldpathApprovalTrailEntry.Equals(Goldpath.GoldpathApprovalTrailEntry? other) -> bool
-override Goldpath.GoldpathApprovalDecisionRequest.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalDecisionRequest.GetHashCode() -> int
-override Goldpath.GoldpathApprovalDecisionRequest.ToString() -> string!
-override Goldpath.GoldpathApprovalDelegation.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalDelegation.GetHashCode() -> int
-override Goldpath.GoldpathApprovalDelegation.ToString() -> string!
-override Goldpath.GoldpathApprovalEscalated.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalEscalated.GetHashCode() -> int
-override Goldpath.GoldpathApprovalEscalated.ToString() -> string!
-override Goldpath.GoldpathApprovalExpired.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalExpired.GetHashCode() -> int
-override Goldpath.GoldpathApprovalExpired.ToString() -> string!
-override Goldpath.GoldpathApprovalGranted.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalGranted.GetHashCode() -> int
-override Goldpath.GoldpathApprovalGranted.ToString() -> string!
-override Goldpath.GoldpathApprovalRejected.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalRejected.GetHashCode() -> int
-override Goldpath.GoldpathApprovalRejected.ToString() -> string!
-override Goldpath.GoldpathApprovalRequestDetail.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalRequestDetail.GetHashCode() -> int
-override Goldpath.GoldpathApprovalRequestDetail.ToString() -> string!
-override Goldpath.GoldpathApprovalRequestInfo.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalRequestInfo.GetHashCode() -> int
-override Goldpath.GoldpathApprovalRequestInfo.ToString() -> string!
-override Goldpath.GoldpathApprovalRequested.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalRequested.GetHashCode() -> int
-override Goldpath.GoldpathApprovalRequested.ToString() -> string!
-override Goldpath.GoldpathApprovalRung.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalRung.GetHashCode() -> int
-override Goldpath.GoldpathApprovalRung.ToString() -> string!
-override Goldpath.GoldpathApprovalSignature.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalSignature.GetHashCode() -> int
-override Goldpath.GoldpathApprovalSignature.ToString() -> string!
-override Goldpath.GoldpathApprovalTrailEntry.Equals(object? obj) -> bool
-override Goldpath.GoldpathApprovalTrailEntry.GetHashCode() -> int
-override Goldpath.GoldpathApprovalTrailEntry.ToString() -> string!
-static Goldpath.GoldpathApprovalDecisionRequest.operator !=(Goldpath.GoldpathApprovalDecisionRequest? left, Goldpath.GoldpathApprovalDecisionRequest? right) -> bool
-static Goldpath.GoldpathApprovalDecisionRequest.operator ==(Goldpath.GoldpathApprovalDecisionRequest? left, Goldpath.GoldpathApprovalDecisionRequest? right) -> bool
-static Goldpath.GoldpathApprovalDelegation.operator !=(Goldpath.GoldpathApprovalDelegation? left, Goldpath.GoldpathApprovalDelegation? right) -> bool
-static Goldpath.GoldpathApprovalDelegation.operator ==(Goldpath.GoldpathApprovalDelegation? left, Goldpath.GoldpathApprovalDelegation? right) -> bool
-static Goldpath.GoldpathApprovalEscalated.operator !=(Goldpath.GoldpathApprovalEscalated? left, Goldpath.GoldpathApprovalEscalated? right) -> bool
-static Goldpath.GoldpathApprovalEscalated.operator ==(Goldpath.GoldpathApprovalEscalated? left, Goldpath.GoldpathApprovalEscalated? right) -> bool
-static Goldpath.GoldpathApprovalExpired.operator !=(Goldpath.GoldpathApprovalExpired? left, Goldpath.GoldpathApprovalExpired? right) -> bool
-static Goldpath.GoldpathApprovalExpired.operator ==(Goldpath.GoldpathApprovalExpired? left, Goldpath.GoldpathApprovalExpired? right) -> bool
-static Goldpath.GoldpathApprovalGranted.operator !=(Goldpath.GoldpathApprovalGranted? left, Goldpath.GoldpathApprovalGranted? right) -> bool
-static Goldpath.GoldpathApprovalGranted.operator ==(Goldpath.GoldpathApprovalGranted? left, Goldpath.GoldpathApprovalGranted? right) -> bool
-static Goldpath.GoldpathApprovalRejected.operator !=(Goldpath.GoldpathApprovalRejected? left, Goldpath.GoldpathApprovalRejected? right) -> bool
-static Goldpath.GoldpathApprovalRejected.operator ==(Goldpath.GoldpathApprovalRejected? left, Goldpath.GoldpathApprovalRejected? right) -> bool
-static Goldpath.GoldpathApprovalRequestDetail.operator !=(Goldpath.GoldpathApprovalRequestDetail? left, Goldpath.GoldpathApprovalRequestDetail? right) -> bool
-static Goldpath.GoldpathApprovalRequestDetail.operator ==(Goldpath.GoldpathApprovalRequestDetail? left, Goldpath.GoldpathApprovalRequestDetail? right) -> bool
-static Goldpath.GoldpathApprovalRequestInfo.operator !=(Goldpath.GoldpathApprovalRequestInfo? left, Goldpath.GoldpathApprovalRequestInfo? right) -> bool
-static Goldpath.GoldpathApprovalRequestInfo.operator ==(Goldpath.GoldpathApprovalRequestInfo? left, Goldpath.GoldpathApprovalRequestInfo? right) -> bool
-static Goldpath.GoldpathApprovalRequested.operator !=(Goldpath.GoldpathApprovalRequested? left, Goldpath.GoldpathApprovalRequested? right) -> bool
-static Goldpath.GoldpathApprovalRequested.operator ==(Goldpath.GoldpathApprovalRequested? left, Goldpath.GoldpathApprovalRequested? right) -> bool
-static Goldpath.GoldpathApprovalRung.operator !=(Goldpath.GoldpathApprovalRung? left, Goldpath.GoldpathApprovalRung? right) -> bool
-static Goldpath.GoldpathApprovalRung.operator ==(Goldpath.GoldpathApprovalRung? left, Goldpath.GoldpathApprovalRung? right) -> bool
-static Goldpath.GoldpathApprovalSignature.operator !=(Goldpath.GoldpathApprovalSignature? left, Goldpath.GoldpathApprovalSignature? right) -> bool
-static Goldpath.GoldpathApprovalSignature.operator ==(Goldpath.GoldpathApprovalSignature? left, Goldpath.GoldpathApprovalSignature? right) -> bool
-static Goldpath.GoldpathApprovalTrailEntry.operator !=(Goldpath.GoldpathApprovalTrailEntry? left, Goldpath.GoldpathApprovalTrailEntry? right) -> bool
-static Goldpath.GoldpathApprovalTrailEntry.operator ==(Goldpath.GoldpathApprovalTrailEntry? left, Goldpath.GoldpathApprovalTrailEntry? right) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.Applied = 0 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.FourEyesViolation = 3 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.NotFound = 1 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.NotPending = 2 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.WrongRole = 4 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDelegation
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.From.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.From.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.GoldpathApprovalDelegation(string! From, string! To, System.DateTimeOffset Until) -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.To.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.To.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.Until.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.Until.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEngine
+[GPEXP001]Goldpath.GoldpathApprovalEngine.DecideAsync(System.Guid id, string! decidedBy, string! deciderRole, bool granted, string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalDecisionOutcome>!
+[GPEXP001]Goldpath.GoldpathApprovalEngine.DelegateAsync(string! from, string! to, System.TimeSpan window, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathApprovalEngine.EscalateOverdueAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+[GPEXP001]Goldpath.GoldpathApprovalEngine.GoldpathApprovalEngine(Goldpath.GoldpathApprovalsOptions! options, Goldpath.IGoldpathApprovalStore! store, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger<Goldpath.GoldpathApprovalEngine!>! logger, Goldpath.IIntegrationEventPublisher? publisher = null) -> void
+[GPEXP001]Goldpath.GoldpathApprovalEngine.RequestAsync(string! ladderName, string! subject, decimal amount, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest!>!
+[GPEXP001]Goldpath.GoldpathApprovalEngine.WorklistAsync(string! identity, string! role, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.ApprovalId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.ApprovalId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.FromRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.FromRole.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.GoldpathApprovalEscalated(System.Guid ApprovalId, string! Ladder, string! Subject, string! FromRole, string! ToRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.ToRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.ToRole.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired
+[GPEXP001]Goldpath.GoldpathApprovalExpired.ApprovalId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalExpired.ApprovalId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired.AtRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalExpired.AtRole.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired.GoldpathApprovalExpired(System.Guid ApprovalId, string! Ladder, string! Subject, string! AtRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted
+[GPEXP001]Goldpath.GoldpathApprovalGranted.ApprovalId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalGranted.ApprovalId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted.DecidedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalGranted.DecidedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted.GoldpathApprovalGranted(System.Guid ApprovalId, string! Ladder, string! Subject, string! DecidedBy) -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalLadder
+[GPEXP001]Goldpath.GoldpathApprovalLadder.Above(Goldpath.GoldpathApprovalRung! rung) -> Goldpath.GoldpathApprovalRung?
+[GPEXP001]Goldpath.GoldpathApprovalLadder.Name.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalLadder.Route(decimal amount) -> Goldpath.GoldpathApprovalRung!
+[GPEXP001]Goldpath.GoldpathApprovalLadder.Rungs.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRung!>!
+[GPEXP001]Goldpath.GoldpathApprovalLadderBuilder
+[GPEXP001]Goldpath.GoldpathApprovalLadderBuilder.Rung(string! role, decimal upToInclusive, System.TimeSpan escalateAfter, int requiredApprovals = 1) -> Goldpath.GoldpathApprovalLadderBuilder!
+[GPEXP001]Goldpath.GoldpathApprovalLadderBuilder.TopRung(string! role, System.TimeSpan escalateAfter, int requiredApprovals = 1) -> Goldpath.GoldpathApprovalLadderBuilder!
+[GPEXP001]Goldpath.GoldpathApprovalRejected
+[GPEXP001]Goldpath.GoldpathApprovalRejected.ApprovalId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalRejected.ApprovalId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.DecidedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRejected.DecidedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.GoldpathApprovalRejected(System.Guid ApprovalId, string! Ladder, string! Subject, string! DecidedBy, string! Reason) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Reason.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Reason.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Amount.get -> decimal
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Amount.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.DecidedBy.get -> string?
+[GPEXP001]Goldpath.GoldpathApprovalRequest.DecidedBy.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.GoldpathApprovalRequest() -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Id.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Id.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.PendingRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequest.PendingRole.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.PendingSince.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalRequest.PendingSince.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Reason.get -> string?
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Reason.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.RequestedAt.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalRequest.RequestedAt.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.RequestedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequest.RequestedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Status.get -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Status.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequest.Trail.get -> System.Collections.Generic.List<Goldpath.GoldpathApprovalTrailEntry!>!
+[GPEXP001]Goldpath.GoldpathApprovalRequested
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Amount.get -> decimal
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Amount.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.ApprovalId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalRequested.ApprovalId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.GoldpathApprovalRequested(System.Guid ApprovalId, string! Ladder, string! Subject, decimal Amount, string! PendingRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.PendingRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequested.PendingRole.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung
+[GPEXP001]Goldpath.GoldpathApprovalRung.EscalateAfter.get -> System.TimeSpan
+[GPEXP001]Goldpath.GoldpathApprovalRung.EscalateAfter.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung.GoldpathApprovalRung(string! Role, decimal? UpToInclusive, System.TimeSpan EscalateAfter, int RequiredApprovals = 1) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung.RequiredApprovals.get -> int
+[GPEXP001]Goldpath.GoldpathApprovalRung.RequiredApprovals.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung.Role.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRung.Role.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung.UpToInclusive.get -> decimal?
+[GPEXP001]Goldpath.GoldpathApprovalRung.UpToInclusive.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalsExtensions
+[GPEXP001]Goldpath.GoldpathApprovalsOptions
+[GPEXP001]Goldpath.GoldpathApprovalsOptions.AddLadder(string! name, System.Action<Goldpath.GoldpathApprovalLadderBuilder!>! configure) -> Goldpath.GoldpathApprovalsOptions!
+[GPEXP001]Goldpath.GoldpathApprovalsOptions.GoldpathApprovalsOptions() -> void
+[GPEXP001]Goldpath.GoldpathApprovalsOptions.Ladders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Goldpath.GoldpathApprovalLadder!>!
+[GPEXP001]Goldpath.GoldpathApprovalsOptions.MaxDelegationWindow.get -> System.TimeSpan
+[GPEXP001]Goldpath.GoldpathApprovalsOptions.MaxDelegationWindow.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalStatus.Expired = 3 -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalStatus.Granted = 1 -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalStatus.Pending = 0 -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalStatus.Rejected = 2 -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Action.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Action.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Actor.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Actor.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.At.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.At.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Detail.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Detail.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.GoldpathApprovalTrailEntry(System.DateTimeOffset At, string! Actor, string! Action, string! Detail) -> void
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GoldpathInMemoryApprovalStore() -> void
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.IGoldpathApprovalStore
+[GPEXP001]Goldpath.IGoldpathApprovalStore.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]static Goldpath.GoldpathApprovalsExtensions.AddGoldpathApprovals<TBuilder>(this TBuilder builder, System.Action<Goldpath.GoldpathApprovalsOptions!>! configure) -> TBuilder
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.GoldpathApprovalDelegationRow() -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.Id.get -> long
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.Id.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.From.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.From.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.To.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.To.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.Until.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalDelegationRow.Until.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalModelExtensions
+[GPEXP001]static Goldpath.GoldpathApprovalModelExtensions.AddGoldpathApprovalModel(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GoldpathEfApprovalStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes) -> void
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.AddAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GetAsync(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest?>!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.UpdateAsync(Goldpath.GoldpathApprovalRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GetPendingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.AddDelegationAsync(Goldpath.GoldpathApprovalDelegation! delegation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GetDelegationsAsync(System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalDelegation!>!>!
+[GPEXP001]static Goldpath.GoldpathApprovalsExtensions.AddGoldpathApprovals<TBuilder, TContext>(this TBuilder builder, System.Action<Goldpath.GoldpathApprovalsOptions!>! configure) -> TBuilder
+[GPEXP001]Goldpath.GoldpathApprovalStatus.Withdrawn = 4 -> Goldpath.GoldpathApprovalStatus
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.AlreadySigned = 5 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.ReasonRequired = 6 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalDecisionOutcome.NotRequester = 7 -> Goldpath.GoldpathApprovalDecisionOutcome
+[GPEXP001]Goldpath.GoldpathApprovalRequest.SupersedesId.get -> System.Guid?
+[GPEXP001]Goldpath.GoldpathApprovalRequest.SupersedesId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature
+[GPEXP001]Goldpath.GoldpathApprovalSignature.GoldpathApprovalSignature(System.Guid RequestId, string! SignedBy, string! Role, System.DateTimeOffset At) -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature.RequestId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalSignature.RequestId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature.SignedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalSignature.SignedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature.Role.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalSignature.Role.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature.At.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalSignature.At.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalEngine.WithdrawAsync(System.Guid id, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalDecisionOutcome>!
+[GPEXP001]Goldpath.GoldpathApprovalEngine.ResubmitAsync(System.Guid rejectedId, string! requestedBy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequest!>!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.IGoldpathApprovalStore.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.AddSignatureAsync(Goldpath.GoldpathApprovalSignature! signature, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GetSignaturesAsync(System.Guid requestId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!>!
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.GoldpathApprovalSignatureRow() -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.Id.get -> long
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.Id.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.RequestId.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.RequestId.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.SignedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.SignedBy.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.Role.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.Role.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.At.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalSignatureRow.At.set -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalationJob
+[GPEXP001]Goldpath.GoldpathApprovalEscalationJob.GoldpathApprovalEscalationJob(Goldpath.GoldpathApprovalEngine! engine) -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalationJob.PlanAsync(Goldpath.GoldpathJobContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Goldpath.GoldpathJobPlan!>!
+[GPEXP001]Goldpath.GoldpathApprovalEscalationJob.ExecuteChunkAsync(Goldpath.GoldpathJobChunk! chunk, Goldpath.GoldpathJobContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+[GPEXP001]Goldpath.GoldpathApprovalsJobsExtensions
+[GPEXP001]static Goldpath.GoldpathApprovalsJobsExtensions.AddGoldpathApprovalsJobs(this Goldpath.GoldpathJobsOptions! jobs, string! escalationCron = "0 */5 * * * ?", System.TimeSpan? deadline = null) -> Goldpath.GoldpathJobsOptions!
+[GPEXP001]Goldpath.GoldpathApprovalsMetrics
+[GPEXP001]Goldpath.IGoldpathApprovalStore.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathInMemoryApprovalStore.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathEfApprovalStore<TContext>.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequest!>!>!
+[GPEXP001]Goldpath.GoldpathApprovalsAdminService
+[GPEXP001]Goldpath.GoldpathApprovalsAdminService.GoldpathApprovalsAdminService(Goldpath.IGoldpathApprovalStore! store, Goldpath.GoldpathApprovalsOptions! options) -> void
+[GPEXP001]Goldpath.GoldpathApprovalsAdminService.GetRequestsAsync(string![]? status, string![]? ladder, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalRequestInfo!>!>!
+[GPEXP001]Goldpath.GoldpathApprovalsAdminService.GetRequestAsync(System.Guid id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Goldpath.GoldpathApprovalRequestDetail?>!
+[GPEXP001]Goldpath.GoldpathApprovalsAdminEndpoints
+[GPEXP001]static Goldpath.GoldpathApprovalsAdminEndpoints.MapGoldpathApprovalsAdmin(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix = "/goldpath/admin/approvals", bool exposeUnsecured = false) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.GoldpathApprovalDecisionRequest(string! Role, string? Reason) -> void
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Role.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Role.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Reason.get -> string?
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Reason.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.GoldpathApprovalRequestInfo(System.Guid Id, string! Ladder, string! Subject, decimal Amount, string! RequestedBy, System.DateTimeOffset RequestedAt, string! PendingRole, System.DateTimeOffset PendingSince, string! Status, string? DecidedBy, string? Reason, System.Guid? SupersedesId, int SignatureCount, int RequiredApprovals) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Id.get -> System.Guid
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Id.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Ladder.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Ladder.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Subject.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Subject.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Amount.get -> decimal
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Amount.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequestedBy.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequestedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequestedAt.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequestedAt.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.PendingRole.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.PendingRole.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.PendingSince.get -> System.DateTimeOffset
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.PendingSince.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Status.get -> string!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Status.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.DecidedBy.get -> string?
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.DecidedBy.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Reason.get -> string?
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Reason.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.SupersedesId.get -> System.Guid?
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.SupersedesId.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.SignatureCount.get -> int
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.SignatureCount.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequiredApprovals.get -> int
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.RequiredApprovals.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.GoldpathApprovalRequestDetail(Goldpath.GoldpathApprovalRequestInfo! Request, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>! Trail, System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>! Signatures) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Request.get -> Goldpath.GoldpathApprovalRequestInfo!
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Request.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Trail.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>!
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Trail.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Signatures.get -> System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>!
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Signatures.init -> void
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.<Clone>$() -> Goldpath.GoldpathApprovalDecisionRequest!
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Deconstruct(out string! Role, out string? Reason) -> void
+[GPEXP001]Goldpath.GoldpathApprovalDecisionRequest.Equals(Goldpath.GoldpathApprovalDecisionRequest? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.<Clone>$() -> Goldpath.GoldpathApprovalDelegation!
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.Deconstruct(out string! From, out string! To, out System.DateTimeOffset Until) -> void
+[GPEXP001]Goldpath.GoldpathApprovalDelegation.Equals(Goldpath.GoldpathApprovalDelegation? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.<Clone>$() -> Goldpath.GoldpathApprovalEscalated!
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! FromRole, out string! ToRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalEscalated.Equals(Goldpath.GoldpathApprovalEscalated? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalExpired.<Clone>$() -> Goldpath.GoldpathApprovalExpired!
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! AtRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalExpired.Equals(Goldpath.GoldpathApprovalExpired? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalGranted.<Clone>$() -> Goldpath.GoldpathApprovalGranted!
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! DecidedBy) -> void
+[GPEXP001]Goldpath.GoldpathApprovalGranted.Equals(Goldpath.GoldpathApprovalGranted? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalRejected.<Clone>$() -> Goldpath.GoldpathApprovalRejected!
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out string! DecidedBy, out string! Reason) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRejected.Equals(Goldpath.GoldpathApprovalRejected? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.<Clone>$() -> Goldpath.GoldpathApprovalRequestDetail!
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Deconstruct(out Goldpath.GoldpathApprovalRequestInfo! Request, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalTrailEntry!>! Trail, out System.Collections.Generic.IReadOnlyList<Goldpath.GoldpathApprovalSignature!>! Signatures) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestDetail.Equals(Goldpath.GoldpathApprovalRequestDetail? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.<Clone>$() -> Goldpath.GoldpathApprovalRequestInfo!
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Deconstruct(out System.Guid Id, out string! Ladder, out string! Subject, out decimal Amount, out string! RequestedBy, out System.DateTimeOffset RequestedAt, out string! PendingRole, out System.DateTimeOffset PendingSince, out string! Status, out string? DecidedBy, out string? Reason, out System.Guid? SupersedesId, out int SignatureCount, out int RequiredApprovals) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequestInfo.Equals(Goldpath.GoldpathApprovalRequestInfo? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalRequested.<Clone>$() -> Goldpath.GoldpathApprovalRequested!
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Deconstruct(out System.Guid ApprovalId, out string! Ladder, out string! Subject, out decimal Amount, out string! PendingRole) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRequested.Equals(Goldpath.GoldpathApprovalRequested? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalRung.<Clone>$() -> Goldpath.GoldpathApprovalRung!
+[GPEXP001]Goldpath.GoldpathApprovalRung.Deconstruct(out string! Role, out decimal? UpToInclusive, out System.TimeSpan EscalateAfter, out int RequiredApprovals) -> void
+[GPEXP001]Goldpath.GoldpathApprovalRung.Equals(Goldpath.GoldpathApprovalRung? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalSignature.<Clone>$() -> Goldpath.GoldpathApprovalSignature!
+[GPEXP001]Goldpath.GoldpathApprovalSignature.Deconstruct(out System.Guid RequestId, out string! SignedBy, out string! Role, out System.DateTimeOffset At) -> void
+[GPEXP001]Goldpath.GoldpathApprovalSignature.Equals(Goldpath.GoldpathApprovalSignature? other) -> bool
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.<Clone>$() -> Goldpath.GoldpathApprovalTrailEntry!
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Deconstruct(out System.DateTimeOffset At, out string! Actor, out string! Action, out string! Detail) -> void
+[GPEXP001]Goldpath.GoldpathApprovalTrailEntry.Equals(Goldpath.GoldpathApprovalTrailEntry? other) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalDecisionRequest.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalDecisionRequest.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalDecisionRequest.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalDelegation.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalDelegation.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalDelegation.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalEscalated.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalEscalated.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalEscalated.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalExpired.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalExpired.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalExpired.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalGranted.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalGranted.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalGranted.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalRejected.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalRejected.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalRejected.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalRequestDetail.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalRequestDetail.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalRequestDetail.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalRequestInfo.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalRequestInfo.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalRequestInfo.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalRequested.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalRequested.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalRequested.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalRung.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalRung.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalRung.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalSignature.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalSignature.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalSignature.ToString() -> string!
+[GPEXP001]override Goldpath.GoldpathApprovalTrailEntry.Equals(object? obj) -> bool
+[GPEXP001]override Goldpath.GoldpathApprovalTrailEntry.GetHashCode() -> int
+[GPEXP001]override Goldpath.GoldpathApprovalTrailEntry.ToString() -> string!
+[GPEXP001]static Goldpath.GoldpathApprovalDecisionRequest.operator !=(Goldpath.GoldpathApprovalDecisionRequest? left, Goldpath.GoldpathApprovalDecisionRequest? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalDecisionRequest.operator ==(Goldpath.GoldpathApprovalDecisionRequest? left, Goldpath.GoldpathApprovalDecisionRequest? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalDelegation.operator !=(Goldpath.GoldpathApprovalDelegation? left, Goldpath.GoldpathApprovalDelegation? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalDelegation.operator ==(Goldpath.GoldpathApprovalDelegation? left, Goldpath.GoldpathApprovalDelegation? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalEscalated.operator !=(Goldpath.GoldpathApprovalEscalated? left, Goldpath.GoldpathApprovalEscalated? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalEscalated.operator ==(Goldpath.GoldpathApprovalEscalated? left, Goldpath.GoldpathApprovalEscalated? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalExpired.operator !=(Goldpath.GoldpathApprovalExpired? left, Goldpath.GoldpathApprovalExpired? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalExpired.operator ==(Goldpath.GoldpathApprovalExpired? left, Goldpath.GoldpathApprovalExpired? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalGranted.operator !=(Goldpath.GoldpathApprovalGranted? left, Goldpath.GoldpathApprovalGranted? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalGranted.operator ==(Goldpath.GoldpathApprovalGranted? left, Goldpath.GoldpathApprovalGranted? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRejected.operator !=(Goldpath.GoldpathApprovalRejected? left, Goldpath.GoldpathApprovalRejected? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRejected.operator ==(Goldpath.GoldpathApprovalRejected? left, Goldpath.GoldpathApprovalRejected? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequestDetail.operator !=(Goldpath.GoldpathApprovalRequestDetail? left, Goldpath.GoldpathApprovalRequestDetail? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequestDetail.operator ==(Goldpath.GoldpathApprovalRequestDetail? left, Goldpath.GoldpathApprovalRequestDetail? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequestInfo.operator !=(Goldpath.GoldpathApprovalRequestInfo? left, Goldpath.GoldpathApprovalRequestInfo? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequestInfo.operator ==(Goldpath.GoldpathApprovalRequestInfo? left, Goldpath.GoldpathApprovalRequestInfo? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequested.operator !=(Goldpath.GoldpathApprovalRequested? left, Goldpath.GoldpathApprovalRequested? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRequested.operator ==(Goldpath.GoldpathApprovalRequested? left, Goldpath.GoldpathApprovalRequested? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRung.operator !=(Goldpath.GoldpathApprovalRung? left, Goldpath.GoldpathApprovalRung? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalRung.operator ==(Goldpath.GoldpathApprovalRung? left, Goldpath.GoldpathApprovalRung? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalSignature.operator !=(Goldpath.GoldpathApprovalSignature? left, Goldpath.GoldpathApprovalSignature? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalSignature.operator ==(Goldpath.GoldpathApprovalSignature? left, Goldpath.GoldpathApprovalSignature? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalTrailEntry.operator !=(Goldpath.GoldpathApprovalTrailEntry? left, Goldpath.GoldpathApprovalTrailEntry? right) -> bool
+[GPEXP001]static Goldpath.GoldpathApprovalTrailEntry.operator ==(Goldpath.GoldpathApprovalTrailEntry? left, Goldpath.GoldpathApprovalTrailEntry? right) -> bool

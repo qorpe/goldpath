@@ -67,6 +67,12 @@ public sealed class RecipePlan
     /// <summary>Manifest lines under <c>features:</c> (pre-indented).</summary>
     public List<string> ManifestLines { get; } = [];
 
+    /// <summary>
+    /// The <c>[Experimental]</c> diagnostic ids the feature's package raises (see
+    /// <see cref="ExperimentalOptIn"/>): each project the recipe writes code into opts in to each.
+    /// </summary>
+    public List<string> ExperimentalOptIns { get; } = [];
+
     /// <summary>Markers whose lines are removed from Program.cs (retired fallbacks).</summary>
     public List<string> RemoveFromProgram { get; } = [];
 
@@ -507,6 +513,7 @@ public static class FeatureRecipes
                         ?? throw new CliFailureException("no GetConnectionString(...) found in the composition root — the escalation sweep runs on Jobs, which lives in the app database and needs its connection name.");
                     var plan = new RecipePlan { ManifestKey = "approvals" };
                     plan.ApiPackages.Add("Goldpath.Approvals");
+                    plan.ExperimentalOptIns.Add("GPEXP001");
                     plan.ApiPackages.Add("Goldpath.Jobs");
                     if (app.JobsWired)
                     {
@@ -550,6 +557,7 @@ public static class FeatureRecipes
                         ?? throw new CliFailureException("no GetConnectionString(...) found in the composition root — file pick-up runs on Jobs, which lives in the app database and needs its connection name.");
                     var plan = new RecipePlan { ManifestKey = "fileExchange" };
                     plan.ApiPackages.Add("Goldpath.FileExchange");
+                    plan.ExperimentalOptIns.Add("GPEXP002");
                     plan.ApiPackages.Add("Goldpath.Jobs");
                     plan.Endpoints.Add($"app.MapGoldpathFileExchangeAdmin({(app.AuthWired ? "" : "exposeUnsecured: true")});   // read-only: rails, files, quarantine with reasons");
                     if (app.JobsWired)
