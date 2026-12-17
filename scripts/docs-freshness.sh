@@ -345,19 +345,204 @@ if offences:
 print("── retired names: none of the retired tools are mentioned")
 PY
 STATUS=$(( STATUS + $? ))
-# `--selftest` runs the link check against its planted fixtures, and nothing else.
-[ "${1:-}" = "--selftest" ] && exit $(( STATUS > 0 ? 1 : 0 ))
+# `--selftest` runs the link check against its planted fixtures, then block 3's reading of
+# `new <kind>` against its own (below), and nothing else.
 
 # ── INVENTORY SYNC (#174): every public surface is NAMED where readers look for it, and
 #    every numeric claim about a surface matches reality. Same contract as the tests:
 #    "the docs are stale" is a RED state, never a silent one.
-python3 - "$ROOT" <<'PY'
+python3 - "$ROOT" "${1:-}" <<'PY'
 import os, re, sys
 root = sys.argv[1]
 fail = []
 def read(*parts):
     path = os.path.join(root, *parts)
     return open(path, encoding="utf-8", errors="replace").read() if os.path.exists(path) else ""
+
+# `new <kind>` is decided in NewCommand.cs, in two shapes: `kind is "service" or "gateway"`
+# tests and the arms of `kind switch { "solution" => "goldpath-solution", … }`. Until #643
+# block 3 read only a test's FIRST name and none of the arms, so `new worker` — an arm and
+# nothing else — could leave the CLI reference with the gate green (open-threads T65).
+# FAIL-CLOSED: the kind is `Run`'s parameter `kind`, and every use of it must be one this
+# reader understands — its declaration, an interpolation hole, an argument in a statement holding
+# no lowercase literal, an `is` chain of names (across lines too), or a `kind switch` whose every
+# arm is `"name" (or "name")* =>` or the discard `_ =>`. Any other use (`==`, `is not`, `.Equals`,
+# `switch (kind)`, a guarded arm, a pattern, an alias) is refused with its line, and so is a
+# parameter by another name and a raw string literal, so a shape nobody has named yet is a red
+# build, not a silent pass. Comments and the prose of string literals are blanked first, so the
+# word "kind" in a message or a doc comment is not code.
+NAME = r'"[a-z][a-z0-9-]*"'
+KIND_CHAIN = re.compile(r'\s+is\s+(' + NAME + r'(?:\s+or\s+' + NAME + r')*)(?!\s*(?:or|and)\b)')
+KIND_ARM = re.compile(r'^\s*(' + NAME + r'(?: or ' + NAME + r')*) => ')
+def code_only(text):
+    """`text` with comments and the prose of string literals blanked (line breaks kept), so `kind` is
+    read only where it is code. A literal that is exactly a lowercase name is kept, since that is what a
+    kind is compared to, and an interpolation hole stays code. Returns (code, refusals): a raw string
+    literal is refused, because this reader does not lex one."""
+    out, refused, n = [], [], len(text)
+    blank = lambda s: re.sub(r"[^\n]", " ", s)
+    def code(i, in_hole):
+        depth = 0
+        while i < n:
+            c = text[i]
+            if text.startswith("//", i):
+                j = text.find("\n", i)
+                j = n if j < 0 else j
+                out.append(blank(text[i:j])); i = j; continue
+            if text.startswith("/*", i):
+                j = text.find("*/", i + 2)
+                j = n if j < 0 else j + 2
+                out.append(blank(text[i:j])); i = j; continue
+            opener = re.compile(r'(?:\$@|@\$|\$|@)?"').match(text, i)
+            if opener:
+                if text.startswith('"""', opener.end() - 1):
+                    refused.append("a raw string literal (`\"\"\"`), which this gate does not read")
+                    j = text.find('"""', opener.end() + 2)
+                    j = n if j < 0 else j + 3
+                    out.append(blank(text[i:j])); i = j; continue
+                i = string(opener.end(), opener.group(0)); continue
+            char = re.compile(r"'(?:\\.|[^'\\\n])*'").match(text, i)
+            if char:
+                out.append(blank(char.group(0))); i = char.end(); continue
+            if in_hole:
+                if c == "{":
+                    depth += 1
+                elif c == "}":
+                    if depth == 0:
+                        return i
+                    depth -= 1
+            out.append(c); i += 1
+        return i
+    def string(i, opener):
+        interpolated, verbatim = "$" in opener, "@" in opener
+        mark, prose = len(out), []
+        out.append(opener)
+        while i < n:
+            c = text[i]
+            if verbatim and text.startswith('""', i):
+                out.append("  "); prose.append('""'); i += 2; continue
+            if not verbatim and c == "\\" and i + 1 < n:
+                out.append(blank(text[i:i + 2])); prose.append(text[i:i + 2]); i += 2; continue
+            if c == '"':
+                out.append('"'); i += 1; break
+            if interpolated and (text.startswith("{{", i) or text.startswith("}}", i)):
+                out.append("  "); prose.append(text[i:i + 2]); i += 2; continue
+            if interpolated and c == "{":
+                out.append("{"); prose.append(None)
+                i = code(i + 1, True)
+                if i < n:
+                    out.append("}"); i += 1
+                continue
+            out.append(blank(c)); prose.append(c); i += 1
+        literal = "".join(p for p in prose if p is not None)
+        if not interpolated and not verbatim and None not in prose and re.fullmatch(r"[a-z][a-z0-9-]*", literal):
+            out[mark + 1:mark + 1 + len(literal)] = list(literal)    # a name: kept as written
+        return i
+    code(0, False)
+    return "".join(out), refused
+
+def new_command_kinds(source):
+    text, unread = code_only(source)
+    kinds, arm_spans = set(), []
+    if not re.search(r'\bRun\(string kind\b', text):
+        unread.append("no `Run(string kind, …)`: the kind is decided under another name")
+    for m in re.finditer(r'\bkind switch\s*\{', text):
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        arm_spans.append((m.start(), i))
+        for arm in text[m.end():i - 1].splitlines():
+            if not arm.strip() or re.match(r'^\s*_ => ', arm):
+                continue
+            a = KIND_ARM.match(arm)
+            if a:
+                kinds.update(re.findall(r'"([a-z][a-z0-9-]*)"', a.group(1)))
+            else:
+                unread.append(f"switch arm `{arm.strip()}`")
+    for m in re.finditer(r'\bkind\b', text):
+        at = m.start()
+        line_start = text.rfind("\n", 0, at) + 1
+        line_end = text.find("\n", at) if text.find("\n", at) >= 0 else len(text)
+        line, before, after = source[line_start:line_end], text[line_start:at], text[m.end():line_end]
+        if any(s == at for s, _ in arm_spans):
+            continue                                   # `kind switch`: its arms are read above
+        if re.search(r'\bstring\s+$', before) or (before.endswith("{") and after.startswith("}")):
+            continue                                   # the declaration, an interpolation hole
+        chain = KIND_CHAIN.match(text, m.end())
+        if chain:
+            kinds.update(re.findall(r'"([a-z][a-z0-9-]*)"', chain.group(1)))
+            continue
+        # The statement around this use: from the last `;`, `{` or `}` to the next `;` or `{`.
+        start = max(text.rfind(c, 0, at) for c in ";{}") + 1
+        ends = [e for e in (text.find(c, m.end()) for c in ";{") if e >= 0]
+        statement = text[start:min(ends) if ends else len(text)]
+        if re.match(r'\s*[,)]', after) and not re.search(r'switch\s*\(\s*$', text[start:at]) \
+                and not re.search(NAME, statement):
+            continue                                   # handed on, compared to nothing here
+        unread.append(f"`{line.strip()}`")
+    return kinds, unread
+
+if sys.argv[2:] == ["--selftest"]:
+    def arms(*lines):
+        return "static int Run(string kind)\n{\nvar template = kind switch\n{\n" + "".join(f"    {l}\n" for l in lines) + \
+               "    _ => throw new CliUsageException($\"unknown kind '{kind}'\"),\n};\n"
+    clean = ('public static int Run(string kind, IReadOnlyList<string> rest)\n{\n'
+             '    /// <summary>Maps the kind to its template; a kind == "x" here is prose.</summary>\n'
+             '    /* if (kind == "edge") was the old shape */\n'
+             '    error.WriteLine("goldpath: an unknown kind is refused");\n'
+             '    if (kind is "service" or "gateway")\n    {\n        RejectUnknownFlags(kind, rest);\n    }\n'
+             '    if (kind is "service") { }\n'
+             + arms('"solution" => "goldpath-solution",', '"worker" => "goldpath-worker",') +
+             '    var message = $"goldpath new {kind} does not take that";\n}\n')
+    read_as = {
+        "the current shape": (clean, {"solution", "worker", "service", "gateway"}),
+        "a switch arm and no test": (arms('"worker" => "goldpath-worker",'), {"worker"}),
+        "every name of an `is` chain": ('Run(string kind) { if (kind is "service" or "gateway" or "edge") { } }', {"service", "gateway", "edge"}),
+        "an `is` chain across lines": ('Run(string kind) {\n    if (kind is "service"\n        or "gateway") { } }', {"service", "gateway"}),
+        "an arm naming two kinds": (arms('"solution" or "app" => "goldpath-solution",'), {"solution", "app"}),
+    }
+    refused = {
+        "an equality test": 'if (kind == "edge") { }',
+        "an inequality test": 'if (kind != "edge") { }',
+        "a negated pattern": 'if (kind is not "edge") { }',
+        "a parenthesised pattern": 'if (kind is ("edge" or "hub")) { }',
+        "a chain continued by a non-name": 'if (kind is "edge" or { Length: 3 }) { }',
+        "a chain continued by a non-name on the next line": 'if (kind is "edge"\n    or { Length: 3 }) { }',
+        "an instance Equals": 'if (kind.Equals("edge")) { }',
+        "a static Equals": 'if (string.Equals(kind, "edge", StringComparison.Ordinal)) { }',
+        "a static Equals across lines": 'if (string.Equals(\n    "edge",\n    kind)) { }',
+        "a switch statement": 'switch (kind)\n{\n    case "edge": break;\n}',
+        "a switch statement across lines": 'switch (\n    kind)\n{\n    case "edge": break;\n}',
+        "a guarded switch arm": arms('"edge" when rest.Count > 0 => "goldpath-edge",'),
+        "a switch arm on a pattern": arms('{ Length: 4 } => "goldpath-edge",'),
+        "an arm split across lines": arms('"edge" or', '"hub" => "goldpath-edge",'),
+        "a comparison inside an arm's value": arms('"edge" => kind == "hub" ? "goldpath-hub" : "goldpath-edge",'),
+        "an argument beside a literal": 'Dispatch(kind, "edge");',
+        "an argument beside a literal on the next line": 'Dispatch(kind,\n    "edge");',
+        "a comparison in an interpolation hole": 'var m = $"{(kind == "edge" ? 1 : 0)}";',
+        "a raw string literal": 'var m = """\n    kind\n    """;',
+        "an alias": 'var k = kind;\nif (k == "edge") { }',
+        "the parameter under another name": 'public static int Run(string type) { var t = type switch { "edge" => "goldpath-edge", _ => "" }; }',
+    }
+    failed = []
+    for name, (text, expected) in read_as.items():
+        kinds, unread = new_command_kinds(text)
+        if kinds != expected or unread:
+            failed.append(f"{name}: read {sorted(kinds)}, refused {unread}; expected {sorted(expected)} and nothing refused")
+    for name, text in refused.items():
+        if "Run(string" not in text:
+            text = f"static int Run(string kind)\n{{\n{text}\n}}\n"    # refused for its own shape
+        kinds, unread = new_command_kinds(text)
+        if not unread:
+            failed.append(f"not refused: {name} (read {sorted(kinds)})")
+    if failed:
+        print("── new <kind> reader selftest: FAILED")
+        for f in failed:
+            print(f"  {f}")
+        sys.exit(1)
+    print(f"── new <kind> reader selftest: {len(read_as)} shapes read, {len(refused)} unreadable shapes refused")
+    sys.exit(0)
 
 # 1. Every package is on the live capability ledger.
 ledger = read("docs", "strategy", "coverage-matrix.md")
@@ -383,15 +568,15 @@ dispatch = read("tools", "Goldpath.Cli", "CliRunner.cs")
 verbs = set()
 for m in re.finditer(r'\["([a-z]+)"(?:, "([a-z]+)")?', dispatch):
     verbs.add(m.group(1) if not m.group(2) else f"{m.group(1)} {m.group(2)}")
-verbs -= {"new"} if "new " in " ".join(verbs) else set()
+# Bare `new` is the wizard, a verb of its own. Until #643 a line here dropped it only when the
+# set happened to join with "new" before another verb, so the count moved with Python's hash seed.
 # The dispatcher hands `new <kind>` and `db <verb>` to their commands as VARIABLES, so the
 # regex above never saw the kinds and the sub-verbs — a new kind or a new db verb could
 # ship undocumented (closure audit 2026-09-05). Read them where they are decided.
-new_command = read("tools", "Goldpath.Cli", "NewCommand.cs")
-for kind in re.findall(r'(?:kind is|") ?"([a-z]+)"(?: =>)', new_command):
-    verbs.add(f"new {kind}")
-for kind in re.findall(r'kind is "([a-z]+)"', new_command):
-    verbs.add(f"new {kind}")
+new_kinds, unread = new_command_kinds(read("tools", "Goldpath.Cli", "NewCommand.cs"))
+verbs.update(f"new {kind}" for kind in new_kinds)
+fail.extend(f"tools/Goldpath.Cli/NewCommand.cs decides a kind in a shape this gate cannot read: {u}"
+            for u in unread)
 db_command = read("tools", "Goldpath.Cli", "DbCommand.cs")
 for verb in re.findall(r'^\s+"([a-z]+)" => ', db_command, re.M):
     verbs.add(f"db {verb}")

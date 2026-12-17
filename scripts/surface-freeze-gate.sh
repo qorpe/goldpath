@@ -53,8 +53,8 @@ def cli_verbs(root):
     for m in re.finditer(r'\["([a-z][a-z0-9-]*)"(?:, "([a-z][a-z0-9-]*)")?', dispatch):
         verbs.add(m.group(1) if not m.group(2) else f"{m.group(1)} {m.group(2)}")
     # `new <kind>`: the heads are tested as `kind is "service" or "gateway"`, the templates are the
-    # arms of the `"solution" => "goldpath-solution"` switch. (docs-freshness block 3's reading
-    # misses the switch arms: open-threads T65.)
+    # arms of the `"solution" => "goldpath-solution"` switch. (docs-freshness block 3 reads both
+    # shapes too since #643, and refuses any other; open-threads T65, closed.)
     new_command = (cli / "NewCommand.cs").read_text(encoding="utf-8")
     for test in re.findall(r'kind is ("[a-z]+"(?: or "[a-z]+")*)', new_command):
         verbs.update(f"new {kind}" for kind in re.findall(r'"([a-z]+)"', test))

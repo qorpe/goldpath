@@ -1130,6 +1130,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   `Microsoft.Bcl.Cryptography` 10.0.16, only to raise them to the patched line. The net10.0 dependency groups are
   unchanged: net10.0 takes both from the shared framework. Both templates pin the two packages (transitive pinning), so a
   generated app that meets them restores clean. No suppression: `NuGetAudit` stays on.
+- **docs-freshness reads every `new <kind>` the CLI decides, and refuses a shape it cannot read (#643; open-threads
+  T65).** Gate only; no package change. Block 3 ("every CLI verb is in the CLI reference") read `NewCommand.cs`'s kinds
+  with a pattern that matched a `kind is "…"` test's first name and none of the `kind switch` arms, so `goldpath new
+  worker`, which is decided only by its arm, could leave `docs/guide/cli-reference.md` with the gate green; `new
+  solution` was collected only because a later `kind is "solution"` test happened to name it. It now reads every name in
+  an `is "a" or "b"` chain (across lines too) and every `"name" (or "name")* =>` arm of the `kind switch`, and it is
+  fail-closed: with comments and string prose set aside, any other use of `kind` (`==`, `!=`, `is not`, a parenthesised
+  pattern, `.Equals`, `string.Equals`, `switch (kind)`, a guarded, pattern or split arm, a comparison in an
+  interpolation hole, an alias, an argument in a statement holding a lowercase literal), a raw string literal, or a
+  `Run` whose parameter is not named `kind` fails the gate naming the line. `--selftest` now also runs this reader
+  against 5 shapes it must read and 21 it must refuse. The bare `goldpath new` (the wizard) is now always one of the
+  verbs: a line dropped it only when Python's set order put it before another verb, so the block reported 15 or 16
+  verbs from run to run. It reports 17 now, the 17 `cli-verb` lines `surface-freeze-gate.sh` freezes.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no
   package change. A GitHub footnote definition (`[^1]: The footnote text`, up to three leading spaces) matched the
   reference-definition pattern #591 added, so its first word was checked as a link target: the first footnote anyone
