@@ -85,11 +85,13 @@ threads whose triggers had genuinely fired (T1, T7) among rows that were already
   ([#643](https://github.com/qorpe/goldpath/issues/643)), on the proof the row named, after its trigger ("the next
   change to `scripts/docs-freshness.sh`") had fired twice. Block 3 now reads every name of a `kind is "a" or "b"`
   chain and every arm of the `kind switch`, as `surface-freeze-gate.sh`'s `cli_verbs` does, and refuses any other
-  shape that compares `kind`, naming the line. Proof: with `goldpath new worker` deleted from `cli-reference.md` the
+  shape that compares `kind`, naming the line; `kind` handed to a call is read only into a method `NewCommand.cs`
+  itself declares with `string kind` in that position, so a helper renaming it, a `TryGetValue`/`Contains` lookup, a
+  constructor or a callee in another file is refused too (verifier on #645). Proof: with `goldpath new worker` deleted from `cli-reference.md` the
   gate was green before the change and is red after it, naming `goldpath new worker`; with `new solution`'s line
   deleted AND `NewCommand.cs`'s `kind is "solution"` test removed, the arm alone turns it red; restored, it is green
-  (17 CLI verbs, the wizard's bare `new` included, where it counted 15 or 16 by Python's hash seed). `docs-freshness.sh --selftest` holds the reader to 5 shapes it must read and 21
-  it must refuse, and every one of the 26 fails under the pre-#643 reading.
+  (17 CLI verbs, the wizard's bare `new` included, where it counted 15 or 16 by Python's hash seed). `docs-freshness.sh --selftest` holds the reader to 6 shapes it must read and 30
+  it must refuse, and every one of the 36 fails under the pre-#643 reading.
 - **T1** — **The console driven against CorPay (the real sample)** — CLOSED 2026-11-16, on the
   proof the row named: the link to the `corpay-console-smoke` job's first green night. That is
   nightly run 154 on 2026-11-10 ([job](https://github.com/qorpe/goldpath/actions/runs/42789231201/job/129738098092)), the first nightly after #540 merged. It brought

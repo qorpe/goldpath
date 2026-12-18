@@ -1138,9 +1138,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) · Versioning: 
   an `is "a" or "b"` chain (across lines too) and every `"name" (or "name")* =>` arm of the `kind switch`, and it is
   fail-closed: with comments and string prose set aside, any other use of `kind` (`==`, `!=`, `is not`, a parenthesised
   pattern, `.Equals`, `string.Equals`, `switch (kind)`, a guarded, pattern or split arm, a comparison in an
-  interpolation hole, an alias, an argument in a statement holding a lowercase literal), a raw string literal, or a
-  `Run` whose parameter is not named `kind` fails the gate naming the line. `--selftest` now also runs this reader
-  against 5 shapes it must read and 21 it must refuse. The bare `goldpath new` (the wizard) is now always one of the
+  interpolation hole, an alias, an argument in a statement holding a lowercase literal, an argument to any call other
+  than a method `NewCommand.cs` declares with `string kind` in that position — a helper renaming the parameter,
+  `TryGetValue`, `Contains`, a constructor, a callee in another file), a raw string literal, or a `Run` whose parameter
+  is not named `kind` fails the gate naming the line. `--selftest` now also runs this reader against 6 shapes it must
+  read and 30 it must refuse. The bare `goldpath new` (the wizard) is now always one of the
   verbs: a line dropped it only when Python's set order put it before another verb, so the block reported 15 or 16
   verbs from run to run. It reports 17 now, the 17 `cli-verb` lines `surface-freeze-gate.sh` freezes.
 - **docs-freshness no longer reads a footnote as a link, or cuts a destination at its first `)` (#595).** Gate only; no

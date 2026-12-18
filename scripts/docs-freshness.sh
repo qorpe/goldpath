@@ -370,7 +370,12 @@ def read(*parts):
 # `switch (kind)`, a guarded arm, a pattern, an alias) is refused with its line, and so is a
 # parameter by another name and a raw string literal, so a shape nobody has named yet is a red
 # build, not a silent pass. Comments and the prose of string literals are blanked first, so the
-# word "kind" in a message or a doc comment is not code.
+# word "kind" in a message or a doc comment is not code. An argument is handed on only into a
+# plain call to a method declared in this file with `string kind` in that position, whose body
+# this reader then reads too; a call into anything else (`TemplateFor(string k)`, `TryGetValue`,
+# `Contains`, a constructor, a callee in another file) is refused, since the kind would be decided
+# where nobody reads it. A literal that is exactly `"kind"` is kept as code like any lowercase
+# name, so it is refused as a use this reader does not understand: a false red, never a silent pass.
 NAME = r'"[a-z][a-z0-9-]*"'
 KIND_CHAIN = re.compile(r'\s+is\s+(' + NAME + r'(?:\s+or\s+' + NAME + r')*)(?!\s*(?:or|and)\b)')
 KIND_ARM = re.compile(r'^\s*(' + NAME + r'(?: or ' + NAME + r')*) => ')
@@ -477,11 +482,49 @@ def new_command_kinds(source):
         start = max(text.rfind(c, 0, at) for c in ";{}") + 1
         ends = [e for e in (text.find(c, m.end()) for c in ";{") if e >= 0]
         statement = text[start:min(ends) if ends else len(text)]
-        if re.match(r'\s*[,)]', after) and not re.search(r'switch\s*\(\s*$', text[start:at]) \
-                and not re.search(NAME, statement):
-            continue                                   # handed on, compared to nothing here
+        if re.match(r'\s*[,)]', after) and not re.search(NAME, statement) and handed_to_reader(text, at):
+            continue                                   # handed on to a callee this reader also reads
         unread.append(f"`{line.strip()}`")
     return kinds, unread
+
+def top_level_split(s):
+    """`s` split at its top-level commas (not inside (), [], {} or <>)."""
+    parts, depth, last = [], 0, 0
+    for i, c in enumerate(s):
+        depth += {"(": 1, "[": 1, "{": 1, "<": 1, ")": -1, "]": -1, "}": -1, ">": -1}.get(c, 0)
+        if c == "," and depth == 0:
+            parts.append(s[last:i]); last = i + 1
+    parts.append(s[last:])
+    return parts
+
+def handed_to_reader(text, at):
+    """True when the `kind` at `at` is a positional argument of a plain call to a method declared in
+    this same file whose parameter in that position is `string kind`: the kind then keeps its name in
+    the callee's body, where this reader reads every use of it. Any other call (a member call such as
+    `Templates.TryGetValue(kind, …)` or `Kinds.Contains(kind)`, a constructor, a generic call, a
+    callee declared elsewhere, or one that renames the parameter, `TemplateFor(string k)`) would let
+    the kind be decided where this reader never looks, so it is refused (#643, verifier on #645)."""
+    depth, i = 0, at - 1
+    while i >= 0:
+        c = text[i]
+        if c in ")]}":
+            depth += 1
+        elif c in "([{":
+            if depth == 0:
+                break
+            depth -= 1
+        i -= 1
+    if i < 0 or text[i] != "(":
+        return False
+    callee = re.search(r'(?:^|[^\w.])(new\s+)?([A-Za-z_]\w*)\s*$', text[:i])
+    if not callee or callee.group(1) or callee.group(2) in ("switch", "if", "while", "for", "foreach", "nameof", "using", "lock", "catch", "return"):
+        return False
+    position = len(top_level_split(text[i + 1:at]))
+    for decl in re.finditer(r'\b' + re.escape(callee.group(2)) + r'\s*\(([^()]*)\)', text):
+        params = top_level_split(decl.group(1))
+        if len(params) >= position and re.fullmatch(r'\s*string\s+kind\s*', params[position - 1]):
+            return True
+    return False
 
 if sys.argv[2:] == ["--selftest"]:
     def arms(*lines):
@@ -494,13 +537,19 @@ if sys.argv[2:] == ["--selftest"]:
              '    if (kind is "service" or "gateway")\n    {\n        RejectUnknownFlags(kind, rest);\n    }\n'
              '    if (kind is "service") { }\n'
              + arms('"solution" => "goldpath-solution",', '"worker" => "goldpath-worker",') +
-             '    var message = $"goldpath new {kind} does not take that";\n}\n')
+             '    var message = $"goldpath new {kind} does not take that";\n}\n'
+             'private static void RejectUnknownFlags(string kind, IReadOnlyList<string> rest)\n{\n'
+             '    throw new CliUsageException($"goldpath new {kind} does not take that");\n}\n')
     read_as = {
         "the current shape": (clean, {"solution", "worker", "service", "gateway"}),
         "a switch arm and no test": (arms('"worker" => "goldpath-worker",'), {"worker"}),
         "every name of an `is` chain": ('Run(string kind) { if (kind is "service" or "gateway" or "edge") { } }', {"service", "gateway", "edge"}),
         "an `is` chain across lines": ('Run(string kind) {\n    if (kind is "service"\n        or "gateway") { } }', {"service", "gateway"}),
         "an arm naming two kinds": (arms('"solution" or "app" => "goldpath-solution",'), {"solution", "app"}),
+        "a hand-off into a callee declared here, whose body is read": (
+            'Run(string kind, IReadOnlyList<string> rest) { var t = TemplateFor(rest, kind); }\n'
+            'static string TemplateFor(IReadOnlyList<string> rest, string kind) => kind switch\n{\n'
+            '    "edge" => "goldpath-edge",\n    _ => "",\n};\n', {"edge"}),
     }
     refused = {
         "an equality test": 'if (kind == "edge") { }',
@@ -524,6 +573,17 @@ if sys.argv[2:] == ["--selftest"]:
         "a raw string literal": 'var m = """\n    kind\n    """;',
         "an alias": 'var k = kind;\nif (k == "edge") { }',
         "the parameter under another name": 'public static int Run(string type) { var t = type switch { "edge" => "goldpath-edge", _ => "" }; }',
+        # A hand-off is read only into a callee declared here with `string kind` in that position
+        # (verifier on #645: P1, P2, P8 and their kin passed silently before).
+        "a hand-off to a callee renaming the parameter": 'var t = TemplateFor(kind);\n}\nstatic string TemplateFor(string k) => k switch { "edge" => "goldpath-edge", _ => "" };\n{',
+        "a hand-off to a dictionary lookup": 'Templates.TryGetValue(kind, out var t);\n}\nstatic readonly Dictionary<string, string> Templates = new() { ["edge"] = "goldpath-edge" };\n{',
+        "a hand-off to a set's Contains": 'if (Kinds.Contains(kind)) { }\n}\nstatic readonly HashSet<string> Kinds = ["edge"];\n{',
+        "a hand-off to a callee declared elsewhere": 'var t = Templates.For(kind);',
+        "a hand-off to a constructor": 'var t = new KindTemplate(kind);',
+        "a hand-off to a generic callee": 'var t = Lookup<string>(kind);',
+        "a hand-off in the wrong position": 'Check(rest, kind);\n}\nstatic void Check(string kind, IReadOnlyList<string> rest) { }\n{',
+        "a hand-off as a named argument": 'Check(kind: kind);\n}\nstatic void Check(string kind) { }\n{',
+        "a hand-off inside a lambda": 'var f = () => Pick(kind);',
     }
     failed = []
     for name, (text, expected) in read_as.items():
